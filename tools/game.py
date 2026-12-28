@@ -7,8 +7,9 @@ DATA = "WRC1_DATA"
 EDITIONS = {"SCES-50139": "--pal", "SLUS-20419": "--ntsc"}
 # Other discs of this game (demos, early versions): serial -> what it is. The setup refuses them by name. None is known here yet.
 OTHERS = {}
-# A file that every accepted disc has. A preview of August 2001 has the European serial too, but keeps its files elsewhere; it is not the game.
-NEEDED = "WRC/DATA/DVD.DAT"
+# The studio's driver, in this place on both accepted editions. Two early builds carry the European serial too: a preview of August 2001 keeps it
+# elsewhere, and a build of WRC II Extreme of July 2002 has other drivers.
+NEEDED = "WRC/IRX/EVO_OPT4.IRX"
 PROGRAMS = {}  # SHA-256 of each boot program that this port was tested with -> its version. Empty: nothing has been tested yet
 # SHA-1 of published whole images -> what they are. Only named in the log: an image with another sum is accepted all the same.
 IMAGES = {

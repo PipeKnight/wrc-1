@@ -42,7 +42,11 @@ and the contents fit the names I looked at. `tools/archive.py` reads files by na
 
 `EVO_OPT4.IRX` on the **retail** disc still has its symbols (167 functions) and debug data: sound of the cars, co-driver, weather, film sound, disc. The preview of 10 August 2001 has the same for its older
 driver, and nothing more: its boot program has no symbols, only names of source files in messages (`CarModel.h`, `Engine.h`, `Gearbox.h`, `Chassis.h`, `Body.h`, `Damage.h` and others). It carries the serial
-`SCES-50139` with version 1.00; the setup refuses it, because it lacks `WRC/DATA/DVD.DAT`. The review build of 11 January 2002 has not been looked at yet.
+`SCES-50139` with version 1.00; the setup refuses it, because its driver is not at `WRC/IRX/EVO_OPT4.IRX`. The review build of 11 January 2002 has not been looked at yet.
+
+An early build of WRC II Extreme (July 2002) has 3,564 named functions. Compared instruction by instruction without addresses (`tools/names.py`), 378 of them stand in this program. Nearly all belong to
+the console's library (controllers, settings, loading), one to the game. The studio's own code of the two games is therefore not the same once compiled, and its names help only by comparing
+texts or by eye. The list stays outside Git.
 
 ## Not taken, and why
 

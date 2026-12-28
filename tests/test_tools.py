@@ -141,7 +141,7 @@ class Discs(unittest.TestCase):
 
     def test_a_preview_with_the_right_serial_is_refused(self):
         source = disc.Disc(self.image("preview.iso", sectors(folder=False)))
-        with self.assertRaisesRegex(ValueError, "a preview or demo, version 1.01"):
+        with self.assertRaisesRegex(ValueError, "a preview, a demo or an early build of another game, version 1.01"):
             disc.identify(source)
         source.file.close()
 

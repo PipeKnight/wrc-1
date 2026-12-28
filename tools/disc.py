@@ -86,7 +86,7 @@ def identify(disc):
         raise ValueError(f"Expected {TITLE} {', '.join(EDITIONS)}; found {serial or program}, version {fields.get('VER', 'not named')}"
                          + (f": {OTHERS[serial]}, which this port does not know yet" if serial in OTHERS else ""))
     if NEEDED not in disc.files:
-        raise ValueError(f"This disc has the serial {serial} but no {NEEDED}: a preview or demo, version {fields.get('VER', 'not named')}, not the full game")
+        raise ValueError(f"This disc has the serial {serial} but no {NEEDED}: a preview, a demo or an early build of another game, version {fields.get('VER', 'not named')}, not the full game")
     elf = disc.file_data(program)
     if elf[:4] != b"\x7fELF":
         raise ValueError(f"{program} is not an ELF program")

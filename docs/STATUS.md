@@ -8,7 +8,7 @@
   SHA-256 `7e497087328ab6d66b63c1a548c1c56932715ef94651fe57273bcf9fcc1955b1`. PAL. IOP modules: INET, LIBSD, MCMAN, MCSERV, PADMAN, SIO2MAN, EVO_OPT4, USBD, LGDEV, and IOPRP234.IMG.
 - **Program:** plain, one segment. 24 constructors behind the data, taken from their table (`tools/scan_entries.py`).
 - **Archive:** table and name hash read, `tools/archive.py`; see [FINDINGS](FINDINGS.md).
-- **Preview of August 2001** with the same serial: refused, because it is not the game.
+- **Two early builds with the same serial**, a preview of August 2001 and a build of WRC II Extreme of July 2002, are refused: they lack `WRC/IRX/EVO_OPT4.IRX`. The first was tried, the second is known from its list of files.
 - **Checked:** the unit tests that these changes touch pass; the whole list has not run again since.
 
 ## 2026-12-28 · Skeleton, without a disc
