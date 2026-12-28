@@ -48,6 +48,9 @@ An early build of WRC II Extreme (July 2002) has 3,564 named functions. Compared
 the console's library (controllers, settings, loading), one to the game. The studio's own code of the two games is therefore not the same once compiled, and its names help only by comparing
 texts or by eye. The list stays outside Git.
 
+Its debug data (DWARF 1, Metrowerks) also describes 452 structures, read with `tools/debug_info.py`. For the stages: race time and stage clock in milliseconds, and the road as one path of 32-byte records, as in WRC 3.
+WRC-Recomp found something else in the first game: a table of parallel lines and a clock that counts pictures. So the layouts of the two games differ at least there, and none is carried over without a check.
+
 ## Not taken, and why
 
 | Part | Why not |
