@@ -1,0 +1,46 @@
+# What others found out, and what this port takes from it
+
+Read on 28 December 2026: [ADHD-TISM/WRC-Recomp](https://github.com/ADHD-TISM/WRC-Recomp) at `6648824d58debf8b5a70ec98aee84c9cca651d05` (26 December 2026), MIT: its notes, the parts named
+below and its tools. I read the source and ran nothing. It is a recompilation of this game for Windows, for `SLUS-20419` only, with a translator and a runtime of its own in C.
+What other sources say about the sister games stands in `docs/FINDINGS.md` of my WRC II Extreme port.
+
+## Which base
+
+**My own stack, as in WRC 3, WRC 4 and WRC II Extreme.** It has Linux and macOS, setup, launcher profile, saves, controllers and all fixes shared by my ports. WRC-Recomp's runtime uses
+the Windows interface directly in its window, sound, threads and graphics, and its hooks and lists hold addresses of the American program, so they would have to be found
+again for the European disc in either case. After reading it I found no reason for the opposite. What it has ahead of me is knowledge of this game, and that is what I take.
+
+## Taken
+
+| What | From | Form here |
+| --- | --- | --- |
+| Search for the road: a table of 8 to 64 lines, the middle one is the way | `wrcrecomp/runtime/pad.c`, autopilot | **code**, translated to Python: `tools/road.py`, tests with made-up memory |
+| Stage clock behind the car's data: pictures, then the rate; it stops at the finish | the same | **code**, `tools/road.py` and `tools/pilot.py` |
+| Car matrix: right, up, forward, position; forward is +z, unlike WRC 3 | the same | finding, in `tools/pilot.py` |
+| Stuck cars: back up two seconds with Square, steering the other way | the same | `pilot.py` already did that; its own way kept |
+| Route: power-on, card question, title, Single Rally, first stage; between stages | `NOTES.md`, `pad.c` | finding, for step 4 of [FIND-AGAIN](FIND-AGAIN.md); the European disc also asks for a language, so frames will differ |
+| 23 constructors behind the data, one block of code linked for other addresses | `regen.sh`, `extra_ee.txt` | finding; the list of addresses checks my scan if an American image comes |
+| Kicks before the packet is whole, the wait for P that lets a division finish, flags read exactly four pairs later | `NOTES.md`, `vu.c`, `vu_core.h` | finding: test cases for my runtime |
+| Sum of the voices passes full scale at the start of a stage | `NOTES.md`, `spu2.c` | finding: my runtime already multiplies in 64 bits (`sound-headroom`); to be heard once |
+| A movie's sound ring needs an interrupt for each half; a voice clip larger than the free IOP memory must be refused, not fatal; a missing folder on the card answers -4 | `NOTES.md` | finding: things to check when the menus run |
+| Row of the depth buffer read back for the sun's flare | `rowcache.c`, `main.c` | finding: count it with `late-depth.patch` of my Enthusia port, which is written for this |
+| 16:9 is the game's own option; the camera takes 4/3 or 16/9 | `docs/widescreen-plan.md`, `main.c` | finding: a third form for `game-format.patch`, searched by code, not by address |
+| Eighteen program images of the second vector unit, their start addresses | `vu_recipe.json` | finding: a list to compare with, American edition only |
+
+## The archive
+
+`WRC/DATA/DVD.DAT` (2.84 GB) with `DVD.BIN` as its table of 14,208 entries, read by the studio's own driver `EVO_OPT4.IRX`, which finds names by a sum over the name in capital letters. **WRC-Recomp has
+no reader for it**, only this description; `tools/filetable.py` there belongs to another game. The port does not need one, because the game's driver runs and reads
+the archive itself. Rally Evolved has the same pair of files.
+
+## Not taken, and why
+
+| Part | Why not |
+| --- | --- |
+| Models of the hardware: graphics chip (`gs*.c`), vector units (`vu*.c`, `vu_core.h`, `vu0_macro.h`), `vif.c`, `mmi.c`, `spu2.c`, `iop.c`, `sif.c`, `kernel.c`, `mc.c`, `hw.c`, `cdvd.c` | My runtime has its own. Besides, **where they come from cannot be told**: they were copied from the author's earlier projects, the notes compare results with PCSX2 (GPL) and one comment names it as the model for the threads. I found no copied text or foreign copyright line, but I compared nothing with PCSX2's source, so this is no proof either way. Only findings, tried by my own measurements |
+| Translator (`recomp_ee.py`, `recomp_iop.py`, `recomp_vu.py`) | Mine does this, and vector programs are compiled from the player's disc |
+| `video.c`, films decoded without the video chip and joined to 448 lines | Hooks one address of the American program. The joining is a good idea for later; its tables follow the MPEG-2 standard, but the decoder is not needed here |
+| Hooks for the camera, the sun and the fatal error (`main.c`) | Fixed addresses. The ideas are listed above |
+| Vulkan and OpenGL drawing, FSR 1, FXAA, texture packs, menu | My renderer and menu exist. FSR (MIT, AMD) and the Vulkan headers (MIT) therefore do not come in either |
+| HUD at the edges of wide pictures (`gs_gl.c`, `hud_anchor`) | Bound to its renderer. The rule for telling the HUD's pieces apart is worth reading again when 4:3 and 16:9 are done |
+| Launcher program, texts, icon | Mine exist |

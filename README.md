@@ -1,0 +1,47 @@
+# WRC: World Rally Championship Recomp
+
+The beginning of an independent port of WRC: World Rally Championship (Evolution Studios, 2001) for PlayStation 2. The goal is a port like my
+[WRC 3](https://github.com/PipeKnight/wrc-3) and [WRC 4](https://github.com/PipeKnight/wrc-4) for Windows, Linux and macOS: it compiles the game on your computer from your own disc.
+
+**Nothing has run yet, and there is nothing to download.** I had no image of the disc when I wrote this. What is here is the common structure of my
+WRC ports, the check of the disc, a test driver for the stages that waits for its first try, and notes about what has to be found out for this game.
+[Status](docs/STATUS.md) says what was checked.
+
+If you have the American disc and Windows and want to play now: [WRC-Recomp](https://github.com/ADHD-TISM/WRC-Recomp) by ADHD-TISM is another, playable port of that edition. This project
+learned a lot from it, see [Credits](#credits).
+
+No game data is included, and none will be.
+
+## Discs
+
+| Disc | Edition | State |
+| --- | --- | --- |
+| `SCES-50139` | Europe, seven languages | accepted by its serial; not tried yet |
+| `SLUS-20419` | USA | accepted by its serial; not tried yet, and I have no copy |
+
+The setup looks at the serial, not at sums. An image whose sums are unknown is accepted, and the log then says which disc it was: serial, boot
+program, version, volume name and sums.
+
+```sh
+python3 -B tools/disc.py IMAGE    # describe an image and say whether the setup would take it
+python3 -B -m unittest discover -s tests
+```
+
+## Documents
+
+- [What has to be found again](docs/FIND-AGAIN.md) for this game, and in what order
+- [Findings of others](docs/FINDINGS.md), and what was taken from WRC-Recomp, what not, and why
+- [Acceptance](docs/ACCEPTANCE.md): everything a release needs. All of it is open
+
+Images, the boot program, generated code, saves and captures stay under `local/`, outside Git.
+
+## Credits
+
+- [WRC-Recomp](https://github.com/ADHD-TISM/WRC-Recomp) by ADHD-TISM, commit `6648824d58debf8b5a70ec98aee84c9cca651d05` of 26 December 2026, under the
+  [MIT licence](third_party/wrc-recomp/LICENSE). `tools/road.py`, which finds the road and the stage clock in the game's memory, is translated from its autopilot
+  (`wrcrecomp/runtime/pad.c`) to Python and changed as its head says. Its notes supplied most of what [docs/FINDINGS.md](docs/FINDINGS.md) knows about this game.
+- [ps2-native-recomp](https://github.com/exoteric33/ps2-native-recomp) by exoteric33, Samir Nuri and others (MIT up to 17 December 2026): the
+  translator and the runtime, at the revision pinned in `tools/backend.py`. The `upstream-*.patch` files bring later MIT commits by ripsnort, exoteric33,
+  Stilgear and AsuraSerph to it; each names its commits. The other patches are shared with my other PS2 ports.
+- [SDL_GameControllerDB](https://github.com/mdqinc/SDL_GameControllerDB) at commit `70f82c2cf9390c3f0add552eb36b60d360c4f91d`, unchanged: the button
+  layouts of controllers that SDL itself does not know, under the [zlib licence](third_party/gamecontrollerdb/LICENSE).
