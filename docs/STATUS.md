@@ -1,5 +1,16 @@
 # WRC: World Rally Championship — status
 
+## 2026-12-28 · The European disc
+
+**Still nothing of the game has run;** the first build waits for a free place on the test machine.
+
+- **Disc:** `SCES-50139` version 1.02, volume `WRC2001`, 14 files, 2,727,444,480 bytes, SHA-1 `0bb3d41737bc5465241eb7bb23b5170034c3766f`, the same as [redump.org/disc/4607](http://redump.org/disc/4607/). Boot program 1,293,360 bytes,
+  SHA-256 `7e497087328ab6d66b63c1a548c1c56932715ef94651fe57273bcf9fcc1955b1`. PAL. IOP modules: INET, LIBSD, MCMAN, MCSERV, PADMAN, SIO2MAN, EVO_OPT4, USBD, LGDEV, and IOPRP234.IMG.
+- **Program:** plain, one segment. 24 constructors behind the data, taken from their table (`tools/scan_entries.py`).
+- **Archive:** table and name hash read, `tools/archive.py`; see [FINDINGS](FINDINGS.md).
+- **Preview of August 2001** with the same serial: refused, because it is not the game.
+- **Checked:** the unit tests that these changes touch pass; the whole list has not run again since.
+
 ## 2026-12-28 · Skeleton, without a disc
 
 **Nothing of the game has run.** No image was here. Nothing below says anything about how the game behaves.
@@ -11,9 +22,8 @@
 - **Images others describe, not compared with a disc or with Redump by me:** European, 2,727,444,480 bytes, SHA-1 `0bb3d41737bc5465241eb7bb23b5170034c3766f` (the source of my copy says so);
   American 1.00, 2,843,541,504 bytes, CRC-32 `1c2f8881` (WRC-Recomp's profile). They are not in the list of published images until they are compared.
 - **Test driver** (`tools/pilot.py`, `tools/road.py`): follows the road as WRC-Recomp found it. Tried only on made-up memory.
-- **Checked:** on Linux, 17 quick unit tests with made-up images and memory: both serials are accepted with unknown sums and give their video mode; other games and named
-  editions are refused; the log holds serial, version, volume name and sums and no path; the road and the clock are found in made-up memory. The remaining unit tests (player, packages,
-  Linux tools) and the check that the patch list applies wait for a free place on the test machine.
+- **Checked:** on Linux, 39 unit tests, one skipped because there is no icon yet, and the patch list applies to the pinned runtime's source. The tests cover: both serials are accepted with unknown sums and give their video mode; other games and named
+  editions are refused; the log holds serial, version, volume name and sums and no path; the road and the clock are found in made-up memory.
 - **Not checked:** a real disc, a build of the runner in this repository, `Launcher.cs` with a compiler, packages, Windows, macOS, RecompLauncher.
 
 **Taken over and still to be proven here.** `recomplauncher.json`, `packaging/` and the workflow are WRC 3's with this game's name and both serials. They are a draft, not a claim. `tools/package.py`

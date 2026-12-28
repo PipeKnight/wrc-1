@@ -33,6 +33,17 @@ again for the European disc in either case. After reading it I found no reason f
 no reader for it**, only this description; `tools/filetable.py` there belongs to another game. The port does not need one, because the game's driver runs and reads
 the archive itself. Rally Evolved has the same pair of files.
 
+Checked on the European disc on 28 December 2026: `DVD.BIN` holds words of 32 bits, little endian: the count (14,678), the constants 31415 and 27183, then for each file its offset in `DVD.DAT` in bytes, its size and the hash of
+its name, rising by hash. All files join exactly, without gap or overlap. The session of WRC II Extreme found the joining offsets first; the grouping and the hash come from the driver's own
+function `Hash` on this disc: h = (a h + letter) mod (2^31 - 1), a = a b mod (2^31 - 2), letters in capitals, names without a folder. 337 names that stand in the boot program are in the table,
+and the contents fit the names I looked at. `tools/archive.py` reads files by name.
+
+## Names of functions
+
+`EVO_OPT4.IRX` on the **retail** disc still has its symbols (167 functions) and debug data: sound of the cars, co-driver, weather, film sound, disc. The preview of 10 August 2001 has the same for its older
+driver, and nothing more: its boot program has no symbols, only names of source files in messages (`CarModel.h`, `Engine.h`, `Gearbox.h`, `Chassis.h`, `Body.h`, `Damage.h` and others). It carries the serial
+`SCES-50139` with version 1.00; the setup refuses it, because it lacks `WRC/DATA/DVD.DAT`. The review build of 11 January 2002 has not been looked at yet.
+
 ## Not taken, and why
 
 | Part | Why not |

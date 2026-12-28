@@ -12,7 +12,7 @@ import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))  # the portable Python does not add it
 import disc_report
-from game import EDITIONS, IMAGES, OTHERS, PROGRAMS, TITLE
+from game import EDITIONS, IMAGES, NEEDED, OTHERS, PROGRAMS, TITLE
 
 # (stride, user data offset) in the order they are tried.
 LAYOUTS = ((2048, 0), (2352, 24), (2352, 16), (2336, 8), (2448, 24))
@@ -85,6 +85,8 @@ def identify(disc):
     if serial not in EDITIONS:
         raise ValueError(f"Expected {TITLE} {', '.join(EDITIONS)}; found {serial or program}, version {fields.get('VER', 'not named')}"
                          + (f": {OTHERS[serial]}, which this port does not know yet" if serial in OTHERS else ""))
+    if NEEDED not in disc.files:
+        raise ValueError(f"This disc has the serial {serial} but no {NEEDED}: a preview or demo, version {fields.get('VER', 'not named')}, not the full game")
     elf = disc.file_data(program)
     if elf[:4] != b"\x7fELF":
         raise ValueError(f"{program} is not an ELF program")

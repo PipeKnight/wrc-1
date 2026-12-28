@@ -32,12 +32,13 @@ def record(name, lba, size, flags=0):
     return bytes(data)
 
 
-def sectors(serial=b"SCES_501.39", elf=b"\x7fELF" + bytes(100), gap=0):
+def sectors(serial=b"SCES_501.39", elf=b"\x7fELF" + bytes(100), gap=0, folder=True):
     cnf = b"BOOT2 = cdrom0:\\" + serial + b";1\r\nVER = 1.01\r\nVMODE = PAL\r\n"
     volume = bytearray(2048)
     volume[:6] = b"\x01CD001"
     struct.pack_into("<I", volume, 80, 21 + gap)
-    folder = record(b"\0", 18, 2048, 2) + record(b"\1", 18, 2048, 2) + record(b"SYSTEM.CNF;1", 19 + gap, len(cnf)) + record(serial + b";1", 20 + gap, len(elf))
+    needed = record(disc.NEEDED.encode() + b";1", 19 + gap, 10) if folder else b""  # as if it stood in the root
+    folder = record(b"\0", 18, 2048, 2) + record(b"\1", 18, 2048, 2) + record(b"SYSTEM.CNF;1", 19 + gap, len(cnf)) + record(serial + b";1", 20 + gap, len(elf)) + needed
     volume[156:156 + 34] = record(b"\0", 18, len(folder) if gap else 2048, 2)  # the real disc gives the size in bytes, not in whole sectors
     return [*[bytes(2048)] * 16, bytes(volume), bytes(2048), folder.ljust(2048, b"\0"), *[bytes(2048)] * gap, *(d.ljust(2048, b"\0") for d in (cnf, elf))]
 
@@ -113,7 +114,7 @@ class Discs(unittest.TestCase):
         self.assertNotIn("INCOMPLETE", said)
         whole = path.read_bytes()
         path.write_bytes(whole[:-2048 + 50])  # inside the last file
-        self.assertIn("INCOMPLETE, 1 of 2 files", self.said(path))
+        self.assertIn("INCOMPLETE, 1 of 3 files", self.said(path))
         path.write_bytes(b"no disc at all")
         self.assertIn("Disc report: 14 bytes", self.said(path))
 
@@ -137,6 +138,12 @@ class Discs(unittest.TestCase):
         self.assertEqual(profile["check"]["iso9660"], "SYSTEM.CNF")  # every edition has it; the serials above tell the discs apart
         self.assertLess(len(profile["label"]), 200)
         self.assertFalse(set(disc.EDITIONS) & set(disc.OTHERS))
+
+    def test_a_preview_with_the_right_serial_is_refused(self):
+        source = disc.Disc(self.image("preview.iso", sectors(folder=False)))
+        with self.assertRaisesRegex(ValueError, "a preview or demo, version 1.01"):
+            disc.identify(source)
+        source.file.close()
 
     def test_both_editions_are_accepted_with_their_video_mode(self):
         for name, serial, video in ((b"SCES_501.39", "SCES-50139", "--pal"), (b"SLUS_204.19", "SLUS-20419", "--ntsc")):

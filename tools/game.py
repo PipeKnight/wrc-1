@@ -7,9 +7,13 @@ DATA = "WRC1_DATA"
 EDITIONS = {"SCES-50139": "--pal", "SLUS-20419": "--ntsc"}
 # Other discs of this game (demos, early versions): serial -> what it is. The setup refuses them by name. None is known here yet.
 OTHERS = {}
+# A file that every accepted disc has. A preview of August 2001 has the European serial too, but keeps its files elsewhere; it is not the game.
+NEEDED = "WRC/DATA/DVD.DAT"
 PROGRAMS = {}  # SHA-256 of each boot program that this port was tested with -> its version. Empty: nothing has been tested yet
 # SHA-1 of published whole images -> what they are. Only named in the log: an image with another sum is accepted all the same.
-IMAGES = {}
+IMAGES = {
+    "0bb3d41737bc5465241eb7bb23b5170034c3766f": "SCES-50139 version 1.02, Europe, 2727444480 bytes (redump.org/disc/4607)",
+}
 # From power-on with a blank card into a race: tests/NAME.route and the frame it ends at. None recorded yet.
 ROUTES = {}
 

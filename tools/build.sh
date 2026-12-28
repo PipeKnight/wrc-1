@@ -1,20 +1,25 @@
 #!/usr/bin/env bash
 # Translate and build one disc with the pinned backend. Everything stays under local/.
-# usage: tools/build.sh NAME IMAGE.iso [port.sh options]
+# usage: tools/build.sh NAME IMAGE.iso SCANNERS [port.sh options]     SCANNERS: scripts/ of AlexWooz/gt4-staticrecomp at fa4ce44e
+# The boot program is plain, so all of it is translated here. Addresses that runs report (games/NAME/entries.txt) are kept from build to build.
 set -euo pipefail
-root=$(cd "$(dirname "$0")/.." && pwd); name=$1 iso=$2; shift 2
+root=$(cd "$(dirname "$0")/.." && pwd); name=$1 iso=$(realpath "$2") scanners=$(realpath "$3"); shift 3
 backend=${WRC_BACKEND:-$root/local/backend}  # another directory leaves a running build alone
 python3 -B "$root/tools/backend.py" "$backend" --downloads "${PS2_DOWNLOADS:-$root/local/downloads}"
-python3 -B "$root/tools/inspect_disc.py" "$backend" "$iso"
+program=$(python3 -B "$root/tools/inspect_disc.py" "$backend" "$iso" | python3 -c 'import json,sys; print(json.load(sys.stdin)["program"])')
 cd "$backend"
 chmod +x scripts/*.sh  # zipfile drops the mode bits
-# WRC 3's rule for a packed boot program: addresses learned from unpacked code must not seed the static pass. If this game's is plain, keep them (docs/FIND-AGAIN.md, step 1).
-rm -f "games/$name/entries.txt"
-PS2_JOBS=${PS2_JOBS:-6} bash scripts/port.sh "$name" "$iso" --native-only "$@"
-# The first vector unit's programs come out of the finished build (tools/vu0.py); a second pass compiles them in.
+[ -x build/tools/eerecomp ] || PS2_JOBS=${PS2_JOBS:-6} bash scripts/setup.sh --native-only
+game=games/$name
+mkdir -p "$game/disc"
+python3 -I scripts/disc.py extract "$iso" "$game/disc" "$program" > /dev/null
+work=$(mktemp -d "$backend/scan-XXXXXX"); trap 'rm -rf "$work"' EXIT
+build/tools/eerecomp "$game/disc/$program" --out "$work" | head -1
+python3 -B "$root/tools/scan_entries.py" "$scanners" "$game/disc/$program" "$work" "$game/entries.txt"
+port() { PS2_JOBS=${PS2_JOBS:-6} bash scripts/port.sh "$name" "$iso" --native-only --no-explore "$@"; }
+port "$@"
+# The first vector unit's programs, once their block is known (tools/vu0.py); a second pass compiles them in.
 code=0; python3 -B "$root/tools/vu0.py" "$backend" "$name" "$iso" || code=$?
 [ "$code" = 0 ] && exit 0
 [ "$code" = 3 ] || exit "$code"
-# The start in between has learned again: with those addresses this pass would translate packed data as code (WRC 4: a jump to 0 at frame 50).
-rm -f "games/$name/entries.txt"
-PS2_JOBS=${PS2_JOBS:-6} bash scripts/port.sh "$name" "$iso" --native-only "$@"
+port "$@"
