@@ -1,8 +1,17 @@
 # WRC: World Rally Championship — status
 
-## 2026-12-28 · The European disc
+## 2026-12-28 · The game runs up to the first stage's start menu
 
-**Still nothing of the game has run;** the first build waits for a free place on the test machine.
+The first build ran at the first try, without a change to a patch. European disc, Linux, software drawing, no window, blank card; Windows, macOS, a graphics card and a person at the pad have not been tried.
+
+- **Build:** 253,713 instructions, 2,496 functions, 120 entry points from the scan. In 2,400 and twice 3,700 pictures no code was missing.
+- **Seen:** language, card question, formatting the blank card, logos, opening film, main menu, difficulty, car, driver, map, set-up, "start race" of Monte Carlo SS1 in the championship.
+- **Pace in the menus:** 2,262 new pictures in 2,400 refreshes, so 50 a second.
+- **Route:** `tests/start.route`. Cross ends the logos and the film. The card screen starts at "retry"; right selects "format".
+- **Two looks a run:** captures at odd distances alternate between the two half pictures and differ by one line. Capture at even distances.
+- **Log:** the game writes register `0x0F` once for each vector program; the runtime calls it unknown. In this place it means "nothing", and the pictures show no fault.
+
+## 2026-12-28 · The European disc
 
 - **Disc:** `SCES-50139` version 1.02, volume `WRC2001`, 14 files, 2,727,444,480 bytes, SHA-1 `0bb3d41737bc5465241eb7bb23b5170034c3766f`, the same as [redump.org/disc/4607](http://redump.org/disc/4607/). Boot program 1,293,360 bytes,
   SHA-256 `7e497087328ab6d66b63c1a548c1c56932715ef94651fe57273bcf9fcc1955b1`. PAL. IOP modules: INET, LIBSD, MCMAN, MCSERV, PADMAN, SIO2MAN, EVO_OPT4, USBD, LGDEV, and IOPRP234.IMG.

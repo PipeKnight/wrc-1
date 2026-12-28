@@ -171,6 +171,7 @@ def main():
     p.add_argument("--car-pointer", type=lambda s: int(s, 0), help="address that holds the matrix's address (American edition: 0x22e664)")
     p.add_argument("--rate", type=int, default=50, help="pictures a second: 50, American edition 60")
     p.add_argument("--watch", action="store_true", help="with --car: only log the position, for replays")
+    p.add_argument("--start", type=int, default=0, help="drive from this frame on; only --tap before it")
     p.add_argument("--stop", type=int, default=1 << 60, help="from this frame on only --tap")
     p.add_argument("--tap", default="", help="FRAME:BUTTON:FRAMES,...")
     p.add_argument("--grip", type=float, default=5.0, help="sideways acceleration, m/s2")
@@ -193,7 +194,7 @@ def main():
                 x, y, z = guest.read(a.car + 48, "3f")
                 log.write(f"{frame} {x:.3f} {y:.3f} {z:.3f}\n")
             if driver:
-                pad = driver.drive(frame) if frame < a.stop else (0, 128)
+                pad = driver.drive(frame) if a.start <= frame < a.stop else (0, 128)
             else:
                 pad = mask(a.hold), next((v for f, v in reversed(steer) if frame >= f), 128)
             pad = pad[0] | sum(b for f, b, n in taps if f <= frame < f + n), pad[1]
