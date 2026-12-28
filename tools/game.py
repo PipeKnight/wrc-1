@@ -5,8 +5,12 @@ PROJECT = "wrc-1"
 DATA = "WRC1_DATA"
 # Serial of each accepted edition -> video option for the runner. Both editions belong to the port's goal; which one was really tried stands in docs/STATUS.md.
 EDITIONS = {"SCES-50139": "--pal", "SLUS-20419": "--ntsc"}
-# Other discs of this game (demos, early versions): serial -> what it is. The setup refuses them by name. None is known here yet.
-OTHERS = {}
+# Other discs of this game: serial -> what it is. The setup refuses them by name. A review build of 2002 carries the Japanese serial and has the
+# same driver in the same place, so accepting the Japanese edition one day needs one more way to tell the two apart.
+OTHERS = {
+    "SLPS-25099": "the Japanese edition or its review build",
+    "SLPM-74406": "the Japanese edition (reissue)",
+}
 # The studio's driver, in this place on both accepted editions. Two early builds carry the European serial too: a preview of August 2001 keeps it
 # elsewhere, and a build of WRC II Extreme of July 2002 has other drivers.
 NEEDED = "WRC/IRX/EVO_OPT4.IRX"

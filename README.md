@@ -18,6 +18,7 @@ No game data is included, and none will be.
 | --- | --- | --- |
 | `SCES-50139` | Europe, seven languages | accepted by its serial; not tried yet |
 | `SLUS-20419` | USA | accepted by its serial; not tried yet, and I have no copy |
+| `SLPS-25099`, `SLPM-74406` | Japan | the setup names them and refuses them for now |
 
 The setup looks at the serial, not at sums. An image whose sums are unknown is accepted, and the log then says which disc it was: serial, boot
 program, version, volume name and sums.

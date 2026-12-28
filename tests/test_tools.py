@@ -89,9 +89,9 @@ class Discs(unittest.TestCase):
         return out.getvalue()
 
     def test_other_editions_are_refused_by_name(self):
-        for serial, kind in ((b"SCED_000.01", "demo"), (b"SLPM_000.02", "Japanese")):  # made-up numbers
+        for serial, kind in ((b"SCED_000.01", "demo"), (b"SLPS_250.99", "Japanese")):  # the first number is made up
             source = disc.Disc(self.image("edition.iso", sectors(serial)))
-            with mock.patch.dict(disc.OTHERS, {"SCED-00001": "a demo", "SLPM-00002": "the Japanese edition"}), self.assertRaisesRegex(ValueError, f"found {serial.decode().replace('_', '-').replace('.', '')}, version 1.01: .*{kind}"):
+            with mock.patch.dict(disc.OTHERS, {"SCED-00001": "a demo"}), self.assertRaisesRegex(ValueError, f"found {serial.decode().replace('_', '-').replace('.', '')}, version 1.01: .*{kind}"):
                 disc.identify(source)
             source.file.close()
 
