@@ -2,23 +2,32 @@
 
 The game keeps its vector code unpacked in the boot program, as the upload commands (VIF MPG) that it later sends to the vector unit. The setup
 plays only one race, and other scenes start other programs. A program can start at the head of an uploaded module and behind every end, jump and
-call: there the game goes on with the next start command, enters through a table of jumps, or comes back from a routine. Places that only a branch
-of the same program reaches are part of that program. No address is written down here, so other versions of the disc work as well.
+call: there the game goes on with the next start command, enters through a table of jumps, or comes back from a routine. Some calls are made by
+hand: the program puts the number of a place just ahead into a register and branches; the routine comes back to that place. Places that only a
+branch of the same program reaches are part of that program. No address is written down here, so other versions of the disc work as well.
 
-The method is the one of my TOCA Race Driver ports, with a shorter list of places."""
+The method is the one of my TOCA Race Driver ports, with a shorter list of places. The calls made by hand and the check for data
+that looks like a command come from my port of WRC II Extreme (e15b7bb)."""
 import struct
 
 MEMORY = 16384  # bytes of code memory of vector unit 1
 JUMPS = (0x20, 0x21, 0x24, 0x25)  # B, BAL, JR, JALR
+IADDIU = 8
+AHEAD = 8  # instructions between such a number and its place, at most
 
 
 def upload(program, at):
-    """Where the upload command at this offset puts its code, the code's offset and its size; None if there is no such command."""
+    """Where the upload command at this offset puts its code, the code's offset and its size; None if there is no such command.
+
+    No instruction has a command's number in the top byte of its upper half. Where one stands there, the first "command" was data, and it must not
+    swallow the real one inside."""
     if at + 4 > len(program):
         return None
     word, = struct.unpack_from("<I", program, at)
     size, to = (word >> 16 & 255 or 256) * 8, (word & 0xFFFF) * 8
-    return (to, at + 4, size) if word >> 24 & 127 == 0x4A and to + size <= MEMORY and at + 4 + size <= len(program) else None
+    if word >> 24 & 127 != 0x4A or to + size > MEMORY or at + 4 + size > len(program):
+        return None
+    return None if any(top & 127 == 0x4A for top in program[at + 11:at + 4 + size:8]) else (to, at + 4, size)
 
 
 def looks_like_code(code):
@@ -53,6 +62,10 @@ def starts(start, code):
         jump = not up >> 31 and low >> 25 in JUMPS  # with bit 31 the lower half is a number
         if (jump or up >> 30 & 1) and (i + 2) * 8 < len(code):  # behind the instruction that still runs
             found.add(start + (i + 2) * 8)
+        if not up >> 31 and low >> 25 == IADDIU and not low >> 11 & 31:  # a number into a register: the place where a routine comes back?
+            place = ((low >> 21 & 15) << 11 | low & 0x7FF) * 8
+            if 0 < place - start - i * 8 <= AHEAD * 8 and place < start + len(code):
+                found.add(place)
     return sorted(found)
 
 

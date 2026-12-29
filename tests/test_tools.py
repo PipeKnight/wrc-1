@@ -227,6 +227,19 @@ class Program(unittest.TestCase):
         self.assertEqual(found["1_0_0960.bin"], (bytes(code) + idle * 10).ljust(16384, b"\0"))
         self.assertEqual(list(vectors.images(b"")), [])
 
+    def test_calls_by_hand_are_found_and_data_swallows_no_module(self):
+        import vectors
+        idle, end = (struct.pack("<II", 0x8000033C, 0x2FF | up) for up in (0, 1 << 30))
+        number = lambda place, up=0, other=0: struct.pack("<II", 8 << 25 | 15 << 16 | other << 11 | place, 0x2FF | up)
+        code = bytearray(idle * 60)
+        for place, one in ((10, number(13)), (20, number(19)), (22, number(31)), (30, number(33, 1 << 31)), (40, number(43, other=2)), (55, number(62)), (58, end)):
+            code[place * 8:place * 8 + 8] = one
+        self.assertEqual(vectors.starts(0, bytes(code)), [0, 13 * 8])  # behind it, too far, no instruction, added to a register, outside
+        load = struct.pack("<I", 0x4A000000 | len(code) // 8 << 16) + code
+        for before in (4, 12, 100):  # data before it that looks like a command for 256 instructions
+            data = bytes(4) + struct.pack("<I", 0x4A000000 | 0x2FF) + bytes(before // 8 * 8)
+            self.assertEqual(list(vectors.modules(data + bytes(4) + load + bytes(3000))), [(0, bytes(code))])
+
 
 class Player(unittest.TestCase):
     def test_every_launcher_argument_is_known_to_both_entry_points(self):
