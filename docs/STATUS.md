@@ -1,5 +1,22 @@
 # WRC: World Rally Championship — status
 
+## 2026-12-29 · The setup for players builds the game on Linux
+
+From the unpacked Linux package and the European disc to a finished game, with an ordinary start of the package. The downloads lay ready in the folder, so fetching them was not part of the test.
+
+- **Way:** the program is plain, so the setup translates all of it, with the entry list (`tools/entries.txt`) and the two changed instructions (`game-patches/`), both only for the program they were made from. Another version, such as
+  the American disc, gets neither; code that the translator misses there is translated while playing. That path has not been tried.
+- **Vector programs:** the setup finds them in the boot program (`tools/vectors.py`) and compiles 220. A drive through 90 seconds of the first stage and the way there started 88; all of them are among the 220. The game keeps shared
+  routines in one module and loads it together with each of the others, so they are compiled in pairs. No program of the first vector unit was started in either run, so the setup has no step for it any more.
+- **Time:** 8 and 15 minutes with six compile jobs on a busy server, 262 MB on the disk. A later start checks the files in 0.7 seconds.
+- **Closing it at any moment:** downloads and unpacked folders get their name only when they are whole, `ready.json` comes last, and the next start throws away what an interrupted one left. Killed without warning while reading the disc,
+  unpacking the sources and building the translator: no program stayed behind, and the next start went through. **Not yet tried:** killing it later, while the game or the vector programs are compiled.
+- **Progress** moves through downloads, translator, game and vector programs; the longest pause was 15 seconds. On Windows the build tools are fetched before Python is there; their lines count for the first fifth of the bar. Not tried there.
+- **Compile jobs** follow threads and free memory on all three systems; read from Windows and macOS only by the code, not by a test there.
+- **Icon:** the official European cover, see [ICON.md](../packaging/ICON.md). AppImage and tarball are built and start.
+- **Unit tests:** 52, all pass.
+- **Not checked:** a real download, a graphics card in the game, a window, Windows, macOS, RecompLauncher. The packaged game ran for 300 pictures only.
+
 ## 2026-12-29 · The first stage is driven to the finish
 
 European disc, Linux, software drawing, no window. From power-on with a blank card through the menus into Monte Carlo SS1 St. Pierre-Entrevaux, and to the results page. The test driver steers with the left stick.

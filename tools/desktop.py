@@ -1,10 +1,12 @@
 """Build WRC: World Rally Championship from the player's own disc image and play it: window, controllers, memory card.
 
-The first start (or --prepare) builds the runner, lets the packed game unpack itself in memory, translates it there, and plays a stage
-unseen so that its vector programs are compiled before the player needs them. Later starts verify the files and go straight to the game."""
+The first start (or --prepare) translates and compiles the game and compiles the vector programs that it finds in it, so that they are ready before
+the player needs them. Later starts verify the files and go straight to the game. It may be closed at any moment: every download and every unpacked
+folder gets its final name only when it is whole, what an interrupted setup left is thrown away, and ready.json, written last, makes a build count."""
 import argparse
 import contextlib
 from contextlib import contextmanager
+import ctypes
 import hashlib
 import json
 import os
@@ -22,14 +24,17 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))  # an isolated Python d
 import backend
 from build import EXE, ROOT
 import disc as discs
-from game import DATA, EDITIONS, NAME, ROUTES, TITLE
+from game import DATA, EDITIONS, NAME, TITLE
 import linux_tools
 import together
-import vu0
+import vectors
 
 CARD = NAME + ".ps2"
+FRAMES = 3  # pictures of the unseen starts that prepare the vector programs
+COMPILED = r"\] (\d+) new vector programs compiled "
 LIB = ".dll" if os.name == "nt" else ".dylib" if sys.platform == "darwin" else ".so"
 RUNNER = "build/ps2run" + EXE
+ENTRIES = ROOT / "tools/entries.txt"  # places that the translator does not find by itself, for the one program they were made from
 PAD_LIST = ROOT / "third_party/gamecontrollerdb/gamecontrollerdb.txt"  # button layouts of controllers that SDL does not know
 
 
@@ -37,9 +42,19 @@ class WrongDisc(ValueError):
     pass
 
 
+FETCHED = 0.2  # share of the bar for the build tools, when they have to be fetched. The Windows program does that before this one starts
+_from = FETCHED if os.environ.get(NAME + "_SETUP_FROM") else 0.0
+
+
 def progress(part, text):
     """RecompLauncher shows these lines during its setup step."""
-    print(f"progress {part:.2f} {text}", flush=True)
+    print(f"progress {_from + (1 - _from) * part:.2f} {text}", flush=True)
+
+
+def fetching(part, text):
+    global _from
+    _from = FETCHED
+    print(f"progress {FETCHED * part:.2f} {text}", flush=True)
 
 
 def digest(path):
@@ -118,9 +133,16 @@ def system():
 
 
 def available_memory():
+    """Bytes that new programs can use, or None if the system does not say."""
     try:
+        if os.name == "nt":  # MEMORYSTATUSEX: 64 bytes, its own size first; the third number is the free memory
+            state = (ctypes.c_uint64 * 8)(64)
+            return state[2] if ctypes.windll.kernel32.GlobalMemoryStatusEx(ctypes.byref(state)) else None
+        if sys.platform == "darwin":
+            text = subprocess.check_output(["vm_stat"], text=True)
+            return int(re.search(r"page size of (\d+)", text)[1]) * sum(int(n) for n in re.findall(r"^Pages (?:free|inactive|speculative): +(\d+)", text, re.M)) or None
         return int(re.search(r"^MemAvailable:\s*(\d+) kB", Path("/proc/meminfo").read_text(), re.M)[1]) << 10
-    except (OSError, TypeError):
+    except (OSError, TypeError, ValueError, subprocess.SubprocessError):
         return None
 
 
@@ -140,11 +162,13 @@ def installed(slot):
 
 def environment(slot, compiler, api="auto"):
     env = {k: v for k, v in os.environ.items() if not k.upper().startswith("PS2_")}
-    # The game's code is translated from memory, optimised at once (no quick first version), and code met only once is interpreted.
-    # The settings are WRC 3's. PS2_LANGUAGE is not yet compared with this game (docs/FIND-AGAIN.md).
-    env.update(PS2_EE_LIVE=str(slot / "ee"), PS2_EE_LIVE_QUICK="off", PS2_EE_LIVE_REPEATED_INTERPRET="1", PS2_LANGUAGE="1",
+    # PS2_LANGUAGE is WRC 3's setting; the game asks for the language itself when the card is blank.
+    env.update(PS2_EE_LIVE="0", PS2_LANGUAGE="1",
                PS2_VU_LIVE=str(slot / "vu"), PS2_VU_LIVE_DRAIN="1", PS2_VU_CXX=str(compiler),
                PS2_WHEEL_FFB="off", PS2_WINDOW_TITLE=TITLE, PS2_NO_LOG_COPY="1")
+    listed = slot / "game/entries.txt"
+    if listed.is_file() and not listed.stat().st_size:  # another version of the disc, see entries()
+        env.update(PS2_EE_LIVE=str(slot / "ee"), PS2_EE_LIVE_QUICK="off", PS2_EE_LIVE_REPEATED_INTERPRET="1")
     if api == "software":
         env["PS2_GS"] = "cpu"
     elif api != "auto":
@@ -152,81 +176,80 @@ def environment(slot, compiler, api="auto"):
     return env
 
 
-def unpack(slot, command, compiler, jobs):
-    """Start the game for a second without a window. It unpacks itself; the runner translates it, which takes minutes, and writes the
-    memory out, where tools/vu0.py finds the programs of the first vector unit."""
-    (slot / "ee").mkdir(exist_ok=True)
-    log = slot / "unpack.log"
-    with tempfile.TemporaryDirectory(dir=slot) as temp:
-        env = environment(slot, compiler, "software")
-        env.update(PS2_EE_LIVE_JOBS=str(jobs), PS2_VU_INTERPRET="1", PS2_TEST_DRAW_EVERY="1000", PS2_DUMP=str(Path(temp) / "memory.bin"))
-        with log.open("wb") as stream, together.started(
-                [*command, "--game-dir", temp, "--quick-dir", temp, "--no-record", "--misses", Path(temp) / "misses.txt", "--rtc", "17000",
-                 "--frames", str(vu0.FRAMES)], env=env, stdout=stream, stderr=subprocess.STDOUT) as game:
-            started, shown = time.monotonic(), 0
-            while game.poll() is None:
-                if time.monotonic() - started > 5400:
-                    raise RuntimeError(f"Translating the game took too long; see {log}")
-                time.sleep(0.5)
-                files = [f.suffix for f in (slot / "ee").glob("work-*/*")]
-                done, total = files.count(".o"), files.count(".cpp")
-                if total > 20 and shown + 5 <= done <= total:
-                    shown = done
-                    progress(0.30 + 0.33 * done / total, f"Translating the unpacked game, {done} of {total}")
-        text = log.read_text(errors="replace")
-        if game.returncode or f"stopped after {vu0.FRAMES} frames" not in text or not list((slot / "ee").glob("*" + LIB)):
-            raise RuntimeError(f"The game could not be translated; see {log}")
-        if not vu0.cut(Path(temp) / "memory.bin", slot / "game/vu0"):
-            print("This version of the game has other programs for the first vector unit. They are interpreted, which is slower", flush=True)
+def known(elf):
+    return f"# sha256 {hashlib.sha256(elf).hexdigest()}" in ENTRIES.read_text().splitlines()
 
 
-def warm(slot, command, compiler):
-    """Compile the vector programs. The software renderer draws only now and then, so no graphics card is needed."""
+def entries(elf):
+    """Places in the program where code begins that the translator does not find. In another version they lie elsewhere; the runner translates that code when the game first needs it."""
+    return "".join(f"{line}\n" for line in ENTRIES.read_text().splitlines() if not line.startswith("#")) if known(elf) else ""
+
+
+def warm(slot, command, compiler, elf, jobs=2):
+    """Compile every vector program of the boot program. The game only starts; it draws nothing, so no graphics card is needed."""
     (slot / "vu").mkdir(exist_ok=True)
     env = environment(slot, compiler, "software")
-    env.update(PS2_TEST_DRAW_EVERY="1000", PS2_VU_LIVE_PRIORITY="normal", PS2_VU_LIVE_JOBS="2")
-    programs = 0
-    steps = [(0.72 + 0.26 * i / len(ROUTES), name, frames) for i, (name, frames) in enumerate(ROUTES.items())]
-    for part, name, frames in (*steps, (0.98, "reload", 1)):
-        progress(part, "Checking the vector programs" if name == "reload" else "Preparing the vector programs")
-        presses = []
-        if name in ROUTES:
-            for line in (ROOT / f"tests/{name}.route").read_text().splitlines():
-                step = line.split("#")[0].strip()
-                if step:  # FRAME:BUTTON:FRAMES or FRAME:STICK:VALUE:FRAMES
-                    presses += ["--axis" if step.count(":") == 3 else "--press", step]
+    env.update(PS2_TEST_DRAW_EVERY="1000", PS2_VU_LIVE_PRIORITY="normal", PS2_VU_LIVE_JOBS=str(jobs), PS2_VU_LIVE_CHUNK="8", PS2_VU_LIVE_FIRST_CHUNK="8")
+    made = 0
+    for name, start in (("prepare", 0.75), ("reload", 0.98)):
+        progress(start, "Checking the vector programs" if name == "reload" else "Preparing the vector programs")
         with tempfile.TemporaryDirectory(dir=slot) as temp:
+            env.pop("PS2_VU_PREPARE", None)
+            if name == "prepare":
+                folder = Path(temp) / "programs"
+                folder.mkdir()
+                for file, image in vectors.images(elf):
+                    (folder / file).write_bytes(image)
+                env.update(PS2_VU_PREPARE=str(folder), PS2_VU_PREPARE_SAY="1")
             log = slot / f"warm-{name}.log"
-            with log.open("wb") as stream:
-                together.run([*command, "--game-dir", temp, "--quick-dir", temp, "--no-record", "--misses", Path(temp) / "misses.txt",
-                                "--memcard", str(Path(temp) / "card.ps2"), "--rtc", "17000",  # the clock the route was recorded with
-                                "--frames", str(frames), *presses], env=env, stdout=stream, stderr=subprocess.STDOUT,
-                               timeout=3600)
+            with log.open("wb") as stream, together.started(
+                    [*command, "--game-dir", temp, "--quick-dir", temp, "--no-record", "--misses", Path(temp) / "misses.txt", "--rtc", "17000", "--frames", str(FRAMES)],
+                    env=env, stdout=stream, stderr=subprocess.STDOUT) as game:
+                began, shown = time.monotonic(), 0
+                while game.poll() is None:
+                    if time.monotonic() - began > 3600:
+                        raise RuntimeError(f"it took more than an hour; see {log}")
+                    time.sleep(0.5)
+                    said = log.read_text(errors="replace")
+                    total = len(set(re.findall(r"^\[vu\] prepare .* key (\w+)$", said, re.M)))  # different images can hold the same program
+                    done = sum(int(n) for n in re.findall(COMPILED, said))
+                    if shown < done <= total:
+                        shown = done
+                        progress(start + 0.22 * done / total, f"Preparing the vector programs, {done} of {total}")
             missed = (Path(temp) / "misses.txt").exists()
         text = log.read_text(errors="replace")
-        if missed or f"stopped after {frames} frames" not in text or "frame limit reached" not in text:
-            raise RuntimeError(f"The game stopped early while preparing; see {log}")
+        if game.returncode or missed and known(elf) or f"stopped after {FRAMES} frames" not in text:
+            raise RuntimeError(f"the game stopped early; see {log}")
         if "did not finish compiling" in text or "building failed" in text:
-            raise RuntimeError(f"A vector program could not be compiled; see {log}")
-        programs += sum(int(n) for n in re.findall(r"\] (\d+) new vector programs compiled in ", text))
+            raise RuntimeError(f"one could not be compiled; see {log}")
+        made += sum(int(n) for n in re.findall(COMPILED.replace("(", "(?:") + r"in [\d.]+ s \((\d+) with", text))
     loaded = re.search(r"\] loaded (\d+) compiled vector programs from ", text)
-    if not re.search(r"\] loaded \d+ translated code windows from ", text) or "translating it now" in text:
-        raise RuntimeError(f"The translated game was not used again; see {log}")
-    if not programs or not loaded or int(loaded[1]) != programs:
-        raise RuntimeError(f"{programs} vector programs were compiled, but the next start loaded {loaded[1] if loaded else 'none'}")
-    print(f"{programs} vector programs ready", flush=True)
+    if not made or not loaded or int(loaded[1]) != made:
+        raise RuntimeError(f"{made} were compiled, but the next start loaded {loaded[1] if loaded else 'none'}")
+    print(f"{made} vector programs ready", flush=True)
 
 
-def prepare_programs(slot, command, compiler):
-    """warm(), but the game is built already, so a preparation that fails must not stop the setup: the game compiles what is missing while it runs."""
+def starts(slot, command, compiler):
+    """Whether the built game runs at all: one picture with the software renderer."""
+    log = slot / "warm-start.log"
     try:
-        warm(slot, command, compiler)
-        return True
-    except (RuntimeError, OSError, subprocess.SubprocessError) as error:
-        shutil.rmtree(slot / "vu", ignore_errors=True)  # may hold a half-written library
-        (slot / "vu").mkdir(exist_ok=True)
-        print(f"{error}\nThe vector programs could not be prepared. The setup goes on, and the game compiles them while you play, so it stutters at first", flush=True)
+        with tempfile.TemporaryDirectory(dir=slot, ignore_cleanup_errors=True) as temp, log.open("wb") as stream:
+            together.run([*command, "--game-dir", temp, "--quick-dir", temp, "--no-record", "--misses", Path(temp) / "misses.txt", "--frames", "1"],
+                         env=environment(slot, compiler, "software"), stdout=stream, stderr=subprocess.STDOUT, timeout=600)
+    except (OSError, subprocess.SubprocessError):
         return False
+    return "stopped after 1 frames" in log.read_text(errors="replace")
+
+
+def prepare_programs(slot, command, compiler, elf, jobs=2):
+    """warm(), but a slow or busy computer may not finish it. The game compiles what is missing while it runs, so the setup goes on and says so.
+    Only a game that does not start at all stops it. What was finished stays: a library gets its name when it is complete."""
+    try:
+        warm(slot, command, compiler, elf, jobs)
+    except (RuntimeError, OSError, subprocess.SubprocessError) as error:
+        if not starts(slot, command, compiler):
+            raise RuntimeError(f"The game was built, but it does not start; see {slot / 'warm-start.log'}")
+        print(f"The vector programs were not all prepared: {error}. The game compiles the rest while you play and can stutter then", flush=True)
 
 
 def warm_card(slot, command, compiler, api="auto"):
@@ -254,22 +277,43 @@ def warm_card(slot, command, compiler, api="auto"):
 
 
 def runner_command(slot, info, image):
-    return [str(slot / RUNNER), str(slot / "game" / info["program"]), "--disc", str(image), info["video"]]
+    command = [str(slot / RUNNER), str(slot / "game" / info["program"]), "--disc", str(image), info["video"]]
+    changed = slot / "game/patches.txt"  # the small changes that build.py translated belong into the program in memory, too
+    return command + (["--patches", str(changed)] if changed.is_file() and changed.stat().st_size else [])
 
 
-def compile_runner(args, slot, base, start, share, least):
+def compile_game(args, slot, base, start, share):
+    """tools/build.py, with its lines turned into progress."""
     with together.started([sys.executable, "-I", "-B", ROOT / "tools/build.py", "--work", slot, "--downloads", base / "downloads", "--jobs", str(args.jobs),
                            "--cpu", args.cpu], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, encoding="utf-8", errors="replace") as build:
-        shown = 0.0
+        shown, translated = 0.0, False
         for line in build.stdout:
+            translated |= line.startswith("Translated")
             step = re.match(r"\[(\d+)/(\d+)\] ", line)
-            if not step:
+            if line.startswith("Downloading "):
+                progress(start, line.strip())
+            elif not step:
                 print(line, end="", flush=True)
-            elif int(step[2]) > least and int(step[1]) / int(step[2]) >= shown + 0.02:
+            elif not translated:
+                progress(start - 0.02 + 0.02 * int(step[1]) / int(step[2]), f"Building the translator, {step[1]} of {step[2]}")
+            elif int(step[1]) / int(step[2]) >= shown + 0.01:
                 shown = int(step[1]) / int(step[2])
-                progress(start + share * shown, f"Compiling the runner, {step[1]} of {step[2]}")
+                progress(start + share * shown, f"Compiling the game, {step[1]} of {step[2]}")
+        build.wait()  # its output ends a moment before it does; leaving the block then would end it by force
     if build.returncode:
         raise RuntimeError("The game could not be built; the messages above say why")
+
+
+def sweep(base, slot):
+    """Throw away what an interrupted setup left: temporary folders, half-written libraries, and other builds that never became ready."""
+    (slot / "ready.json").unlink(missing_ok=True)
+    left = [*(base / "downloads").glob("tmp*"), *slot.glob("tmp*"), *(slot / name for name in ("vu", "ee", "game", "generated.new")),
+            *(f for f in base.iterdir() if f != slot and re.fullmatch("[0-9a-f]{20}", f.name) and not (f / "ready.json").exists())]
+    for path in left:
+        if path.is_dir() and not path.is_symlink():
+            shutil.rmtree(path, ignore_errors=True)
+        else:
+            path.unlink(missing_ok=True)
 
 
 def slot_for(base, elf):
@@ -280,8 +324,10 @@ def slot_for(base, elf):
     key = hashlib.sha256(elf)
     key.update(backend.revision().encode())
     key.update(subprocess.check_output([compiler, "--version"]))
-    for name in ("build.py", "disc.py", "desktop.py", "game.py", "linux_tools.py", "vu0.py"):
+    for name in ("build.py", "disc.py", "desktop.py", "entries.txt", "game.py", "linux_tools.py", "vectors.py"):
         key.update((ROOT / "tools" / name).read_bytes())
+    for file in sorted((ROOT / "game-patches").glob("*.pnach")):
+        key.update(file.read_bytes())
     return base / key.hexdigest()[:20], compiler
 
 
@@ -306,7 +352,7 @@ def setup(args):
     if args.direct:
         raise RuntimeError("The game is not prepared yet, or its files changed; run --prepare")
     if sys.platform == "linux":
-        linux_tools.provide(base, lambda part, text: progress(0.01 + 0.02 * part, text))
+        linux_tools.provide(base, fetching)
         slot, compiler = slot_for(base, elf)
     elif missing := [name for name, tool in (("Clang (clang++)", compiler), ("CMake", shutil.which("cmake")), ("Ninja", shutil.which("ninja"))) if not tool]:
         raise RuntimeError(f"This system lacks {', '.join(missing)}. The setup needs them to compile the game; the README says how to install them")
@@ -315,22 +361,16 @@ def setup(args):
     discs.report(args.disc)
     if note := discs.other_version(elf, fields):
         print(note, flush=True)
+    sweep(base, slot)
     discs.prepare(source, slot / "game", args.disc, image)
-    (slot / "ready.json").unlink(missing_ok=True)
-    for old in ("vu", "ee", "game/vu0"):  # may hold half-written files of an interrupted setup
-        shutil.rmtree(slot / old, ignore_errors=True)
+    (slot / "game/entries.txt").write_text(entries(elf))
+    progress(0.04, "Unpacking the sources")
+    compile_game(args, slot, base, 0.06, 0.67)
     command = runner_command(slot, info, image)
-    progress(0.04, "Building the runner")
-    compile_runner(args, slot, base, 0.04, 0.25, 80)  # 80: the runner, not the small translator
-    progress(0.30, "Translating the unpacked game; this takes several minutes")
-    unpack(slot, command, compiler, args.jobs)
-    progress(0.64, "Adding the first vector unit's programs")
-    compile_runner(args, slot, base, 0.64, 0.07, 3)
-    prepare_programs(slot, command, compiler)
+    prepare_programs(slot, command, compiler, elf, args.jobs)
     if args.api != "software":
         warm_card(slot, command, compiler, args.api)
-    files = [slot / RUNNER, slot / "game" / program, *(slot / "build").glob("*.dll"), *(slot / "vu").glob("*" + LIB), *(slot / "ee").glob("*" + LIB),
-             *(slot / "ee").glob("*.mark")]
+    files = [slot / RUNNER, slot / "game" / program, slot / "game/patches.txt", slot / "game/entries.txt", *(slot / "build").glob("*.dll"), *(slot / "vu").glob("*" + LIB)]
     part = slot / "ready.part"
     part.write_text(json.dumps({f.relative_to(slot).as_posix(): digest(f) for f in files}, indent=2))
     part.replace(slot / "ready.json")

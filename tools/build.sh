@@ -19,10 +19,4 @@ python3 -B "$root/tools/scan_entries.py" "$scanners" "$game/disc/$program" "$wor
 # Small changes to the program of one exact version, named by serial and checksum (game-patches/); other versions are translated as they are.
 crc=$(python3 -I scripts/pnach.py crc "$game/disc/$program")
 for file in "$root"/game-patches/*_"$crc".pnach; do [ ! -f "$file" ] || set -- "$@" --pnach "$file"; done
-port() { PS2_JOBS=${PS2_JOBS:-6} bash scripts/port.sh "$name" "$iso" --native-only --no-explore "$@"; }
-port "$@"
-# The first vector unit's programs, once their block is known (tools/vu0.py); a second pass compiles them in.
-code=0; python3 -B "$root/tools/vu0.py" "$backend" "$name" "$iso" || code=$?
-[ "$code" = 0 ] && exit 0
-[ "$code" = 3 ] || exit "$code"
-port "$@"
+PS2_JOBS=${PS2_JOBS:-6} bash scripts/port.sh "$name" "$iso" --native-only --no-explore "$@"

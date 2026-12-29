@@ -129,7 +129,7 @@ class Launcher {
             } catch (AbandonedMutexException) {}
             try {
                 return Run(powershell, new List<string> {"-NoProfile", "-NonInteractive", "-ExecutionPolicy", "RemoteSigned",
-                    "-File", Path.Combine(tmp, "portable.ps1"), "-Dir", portable});
+                    "-File", Path.Combine(tmp, "portable.ps1"), "-Dir", portable, "-ForApp"});
             } finally {
                 gate.ReleaseMutex();
             }
@@ -208,6 +208,8 @@ class Launcher {
                 string powershell = Path.Combine(Environment.SystemDirectory, @"WindowsPowerShell\v1.0\powershell.exe");
                 // Modules of PowerShell 7 do not load in Windows PowerShell.
                 Environment.SetEnvironmentVariable("PSModulePath", Path.Combine(Path.GetDirectoryName(powershell), "Modules"));
+                if (!File.Exists(Path.Combine(portable, @"python\.installed")))  // the downloads take the first fifth of the bar
+                    Environment.SetEnvironmentVariable("WRC1_SETUP_FROM", "0.2");
                 int status = InstallTools(powershell, tmp, portable);
                 if (status != 0) throw new InvalidOperationException("The build tools could not be installed; see the messages above.");
             }

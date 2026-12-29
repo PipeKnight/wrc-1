@@ -27,7 +27,8 @@ APP_ID = f"io.github.PipeKnight.{NAME}"
 PROFILE = ROOT / "recomplauncher.json"
 PACKAGING = ROOT / "packaging"
 FOLDERS = ("cmake", "runtime", "recomp", "host", "tests")  # of the runtime
-TOOLS = ("tools/backend.py", "tools/build.py", "tools/desktop.py", "tools/disc.py", "tools/disc_report.py", "tools/game.py", "tools/linux_tools.py", "tools/linux-sdk.explicit", "tools/together.py", "tools/vu0.py",
+TOOLS = ("tools/backend.py", "tools/build.py", "tools/desktop.py", "tools/disc.py", "tools/disc_report.py", "tools/entries.txt", "tools/game.py", "tools/linux_tools.py", "tools/linux-sdk.explicit", "tools/together.py", "tools/vectors.py",
+         *(f"game-patches/{f.name}" for f in sorted((ROOT / "game-patches").glob("*.pnach"))),
          *(f"third_party/gamecontrollerdb/{name}" for name in ("gamecontrollerdb.txt", "LICENSE", "COMMIT")))
 
 
@@ -53,6 +54,15 @@ def portable_installer(source):
     script = script[:script.index("function Write-EnvFiles")] + script[script.index("function Show-Version"):]
     script = "\n".join(line for line in script.splitlines() if not line.strip().startswith(
         ("Write-EnvFiles", "Show-Version 'bash'", "Show-Version 'busybox'", "Say 'Next:", "Say '  bash ")))
+    # The downloads take minutes on a slow line. Their lines move the launcher's bar, over all four tools; the setup in Python takes over behind them.
+    old = """Say "@app download $done $total\""""
+    new = ("$all = ($tools | ForEach-Object { $_.Size } | Measure-Object -Sum).Sum; $before = 0; "
+           "foreach ($t in $tools) { if ($t.Name -eq $tool.Name) { break }; $before += $t.Size }; "
+           "Say ([string]::Format([Globalization.CultureInfo]::InvariantCulture, 'progress {0:0.00} Downloading build tools, {1:0} of {2:0} MB', "
+           "0.2 * ($before + $done) / $all, ($before + $done) / 1e6, $all / 1e6))")
+    if script.count(old) != 1:
+        raise RuntimeError("The runtime's tool installer has changed")
+    script = script.replace(old, new)
     if "bypass" in script.lower() or script.count("    @{ Name = '") != 4:
         raise RuntimeError("The runtime's tool installer has changed")
     return script + "\n"

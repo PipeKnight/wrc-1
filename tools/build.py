@@ -1,7 +1,7 @@
 """Translate the boot program and build the runner. Everything private stays under local/.
 
-As in WRC 3, whose boot program is packed: what this translation does not reach is translated when the runner meets it in memory
-(PS2_EE_LIVE, see tools/desktop.py). The American edition of this game is not packed, so more can be translated here (docs/FIND-AGAIN.md, step 1). Programs of the first vector unit are compiled in once tools/vu0.py has found them."""
+The program is plain, so all of it is translated here. Small changes for exactly this version (game-patches/) go into the translation and, as a list
+for the runner, into game/patches.txt."""
 import argparse
 import hashlib
 import json
@@ -9,6 +9,7 @@ import os
 from pathlib import Path
 import re
 import shutil
+import struct
 import subprocess
 import sys
 
@@ -46,6 +47,35 @@ def sync(source, target):
             old.unlink()
 
 
+def checksum(program):
+    """The sum that PCSX2 names a program by: all whole words, exclusive or."""
+    value = 0
+    for word, in struct.iter_unpack("<I", program[:len(program) & ~3]):
+        value ^= word
+    return f"{value:08X}"
+
+
+def changes(program, folder=ROOT / "game-patches"):
+    """(address, word) of every change that belongs to this exact program; none for another version."""
+    return [(int(at, 16), int(word, 16)) for file in sorted(folder.glob(f"*_{checksum(program)}.pnach"))
+            for at, word in re.findall(r"^patch=0,EE,2([0-9A-F]{7}),extended,([0-9A-F]{8})\s*$", file.read_text(encoding="ascii"), re.M)]
+
+
+def change(program, words):
+    """The program with these words in place of its own."""
+    result = bytearray(program)
+    table, count = struct.unpack_from("<I", program, 28)[0], struct.unpack_from("<H", program, 44)[0]
+    for at, word in words:
+        for i in range(count):
+            kind, offset, base, _, size = struct.unpack_from("<5I", program, table + 32 * i)
+            if kind == 1 and base <= at <= base + size - 4:
+                struct.pack_into("<I", result, offset + at - base, word)
+                break
+        else:
+            raise SystemExit(f"game-patches names {at:#x}, which is not in the program")
+    return bytes(result)
+
+
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--work", type=Path, default=ROOT / "local")
@@ -76,18 +106,24 @@ def main():
         cache.unlink()  # left by a failed compiler check
     if not (build / "build.ninja").exists():
         run(*configure, "-DPS2_GENERATED=")
-    run(*make, "eerecomp", "vurecomp")
+    run(*make, "eerecomp")
     info = json.loads((game / "disc.json").read_text())
     stage = work / "generated.new"
     shutil.rmtree(stage, ignore_errors=True)
-    report = subprocess.run([build / ("eerecomp" + EXE), game / info["program"], "--out", stage], text=True,
+    program = game / info["program"]
+    original = program.read_bytes()
+    words = changes(original)
+    (game / "patches.txt").write_text("".join(f"0 {at:08X} 4 {word:08X}\n" for at, word in words))
+    if words:
+        program = game / "changed.elf"
+        program.write_bytes(change(original, words))
+        print(f"{len(words)} small changes for this version", flush=True)
+    listed = game / "entries.txt"
+    report = subprocess.run([build / ("eerecomp" + EXE), program, *(["--entries", listed] if listed.is_file() and listed.stat().st_size else []), "--out", stage], text=True,
                             stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
     (work / "translate.log").write_text(report.stdout)
     print(report.stdout[-1500:])
     report.check_returncode()
-    if any((game / "vu0").glob("*.bin")):
-        (game / "vu1").mkdir(exist_ok=True)
-        run(build / ("vurecomp" + EXE), game / "vu1", stage, "--vu0-dir", game / "vu0")
     generated.mkdir(exist_ok=True)
     names = {f.name for f in stage.iterdir()}
     for old in list(generated.iterdir()):
@@ -98,6 +134,7 @@ def main():
         if not target.is_file() or target.read_bytes() != item.read_bytes():
             item.replace(target)
     shutil.rmtree(stage)
+    print("Translated", flush=True)  # tools/desktop.py waits for this word
     run(*configure, f"-DPS2_GENERATED={generated}")
     run(*make, "ps2run")
     if os.name == "nt":  # the program starts from any folder

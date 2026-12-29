@@ -18,10 +18,11 @@ import zlib
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
+import backend
+import build
 import desktop
 import disc
 import game
-import vu0
 
 
 def record(name, lba, size, flags=0):
@@ -166,23 +167,65 @@ class Discs(unittest.TestCase):
 
 class Program(unittest.TestCase):
     def test_another_version_is_named_and_not_refused(self):
-        self.assertRegex(disc.other_version(b"\x7fELF" + bytes(100), {"VER": "9.99"}), "is version 9.99, program [0-9a-f]{12}. The port was tested with no version yet")
+        self.assertRegex(disc.other_version(b"\x7fELF" + bytes(100), {"VER": "9.99"}), r"is version 9.99, program [0-9a-f]{12}. The port was tested with version 1\.02")
 
-    def test_the_first_vector_unit_block_is_found_at_any_address(self):
-        load = bytes(4) + b"\0\0\0\x4a", bytes(4) + b"\0\1\7\x4a"
-        code = bytes(range(256)) * 8, b"rest" * 14
-        block = (code[0] + code[1]).ljust(vu0.SIZE, b"\0")
-        digest = hashlib.sha256(block).hexdigest()
-        with tempfile.TemporaryDirectory() as temp, mock.patch.dict(vu0.BLOCKS, {digest: ("A_0000", "B_0008")}):
-            for before in (0, 24, 70000):  # the lone first code is a trap
-                memory = load[0] + bytes(before) + load[0] + code[0] + load[1] + code[1] + bytes(99)
-                self.assertEqual(vu0.find(memory), (digest, block))
-            file, folder = Path(temp) / "memory.bin", Path(temp) / "vu0"
-            file.write_bytes(memory)
-            self.assertFalse(vu0.ready(folder))
-            self.assertTrue(vu0.cut(file, folder) and vu0.ready(folder))
-            for changed in (memory.replace(b"rest", b"Rest", 1), memory[:-160], b""):
-                self.assertIsNone(vu0.find(changed))
+    def test_only_the_known_program_gets_the_list_of_entries(self):
+        elf = b"\x7fELF" + bytes(100)
+        self.assertFalse(desktop.known(elf))
+        self.assertEqual(desktop.entries(elf), "")
+        digest = re.search(r"^# sha256 (\w{64})$", desktop.ENTRIES.read_text(), re.M)[1]
+        self.assertIn(digest, game.PROGRAMS)
+        with mock.patch.object(desktop.hashlib, "sha256", return_value=mock.Mock(hexdigest=lambda: digest)):
+            self.assertTrue(desktop.known(elf))
+            self.assertRegex(desktop.entries(elf), r"\A([0-9a-f]+\n){100,}\Z")
+        with tempfile.TemporaryDirectory() as temp:  # only a build without the list translates code while the game runs
+            slot = Path(temp)
+            self.assertEqual(desktop.environment(slot, "clang++")["PS2_EE_LIVE"], "0")
+            (slot / "game").mkdir()
+            for text, live in (("11a6c0\n", "0"), ("", str(slot / "ee"))):
+                (slot / "game/entries.txt").write_text(text)
+                self.assertEqual(desktop.environment(slot, "clang++")["PS2_EE_LIVE"], live)
+
+    def test_small_changes_go_into_their_own_version_only(self):
+        header = bytearray(84)
+        struct.pack_into("<I", header, 28, 52)
+        struct.pack_into("<H", header, 44, 1)
+        struct.pack_into("<5I", header, 52, 1, 84, 0x100000, 0, 16)
+        program = bytes(header) + bytes(16)
+        with tempfile.TemporaryDirectory() as temp:
+            folder = Path(temp)
+            self.assertEqual(build.changes(program, folder), [])
+            (folder / f"SCES-50139_{build.checksum(program)}.pnach").write_text("// why\npatch=0,EE,2010000C,extended,AC640034\n")
+            words = build.changes(program, folder)
+            self.assertEqual(words, [(0x10000C, 0xAC640034)])
+            self.assertEqual(build.change(program, words), program[:-4] + bytes.fromhex("340064AC"))
+            self.assertEqual(build.changes(program + b"next", folder), [])
+        with self.assertRaises(SystemExit):
+            build.change(program, [(0x100010, 0)])
+
+    def test_vector_programs_are_found_in_the_boot_program(self):
+        import vectors
+        idle, end, jump, call, back, branch = (struct.pack("<II", low, 0x2FF | up) for low, up in (
+            (0x8000033C, 0), (0x8000033C, 1 << 30), (0x20 << 25, 0), (0x21 << 25, 0), (0x24 << 25, 0), (0x28 << 25, 0)))
+        number = struct.pack("<II", 0x21 << 25, 0x2FF | 1 << 31)  # the lower half is a number, not a call
+        code = bytearray(idle * 300)
+        for place, one in ((2, end), (10, jump), (20, call), (30, back), (40, branch), (50, number), (299, end)):
+            code[place * 8:place * 8 + 8] = one
+        first = struct.pack("<I", 0x4A000000) + code[:2048] + bytes(4)  # 256 instructions at most in one command
+        second = struct.pack("<I", 0x4A000000 | 44 << 16 | 256) + code[2048:]
+        noise = struct.pack("<I", 0x4A000000 | 4 << 16) + bytes(range(1, 33))  # looks like a command, but holds no code
+        program = bytes(4) + first + second + bytes(4) + noise + bytes(64)
+        self.assertEqual(list(vectors.modules(program)), [(0, bytes(code))])
+        found = dict(vectors.images(program))
+        self.assertEqual(sorted(found), ["0_0_0000.bin", "0_0_0020.bin", "0_0_0060.bin", "0_0_00B0.bin", "0_0_0100.bin"])
+        self.assertEqual(set(found.values()), {bytes(code).ljust(16384, b"\0")})
+        above = bytes(4) + struct.pack("<I", 0x4A000000 | 10 << 16 | 400) + idle * 10  # not behind the first one: on its own
+        self.assertEqual([len(dict(vectors.images(program + above)))], [6])
+        above = bytes(4) + struct.pack("<I", 0x4A000000 | 10 << 16 | 300) + idle * 10  # begins where the first one ends: loaded together
+        found = dict(vectors.images(program + above))
+        self.assertEqual(sorted(found)[5:], ["1_0_0000.bin", "1_0_0020.bin", "1_0_0060.bin", "1_0_00B0.bin", "1_0_0100.bin", "1_0_0960.bin"])
+        self.assertEqual(found["1_0_0960.bin"], (bytes(code) + idle * 10).ljust(16384, b"\0"))
+        self.assertEqual(list(vectors.images(b"")), [])
 
 
 class Player(unittest.TestCase):
@@ -228,15 +271,70 @@ class Player(unittest.TestCase):
                 self.assertEqual(archive.namelist(), ["VERSION", "runtime.zip"])
                 self.assertEqual(archive.read("runtime.zip"), inner.getvalue())
 
+    def test_the_setup_counts_the_vector_programs_that_were_made(self):
+        """The runner names the places it was asked for and, in brackets, the programs made: the generator leaves some places to the interpreter."""
+        runner = ("import os; n = os.environ.get('PS2_VU_PREPARE'); "
+                  "print('[vu-live +9.1s] 24 new vector programs compiled in 9.0 s (22 with jump targets; generate 0.4, compile 8.1, link 0.5), switched in\\n"
+                  "[vu-live +12.1s] 2 new vector programs compiled in 3.0 s (2 with jump targets; generate 0.1, compile 2.4, link 0.5), switched in' if n else "
+                  "'[vu-live +0.0s] loaded %d compiled vector programs from 2 files in vu'); "
+                  f"print('[ps2run] stopped after {desktop.FRAMES} frames: frame limit reached')")
+        for loaded in (24, 26, 22):
+            with self.subTest(loaded), tempfile.TemporaryDirectory() as temp, contextlib.redirect_stdout(io.StringIO()) as said:
+                command = [sys.executable, "-c", runner % loaded]
+                if loaded == 24:
+                    desktop.warm(Path(temp), command, "clang++", b"")
+                    self.assertIn("24 vector programs ready", said.getvalue())
+                else:
+                    with self.assertRaisesRegex(RuntimeError, f"24 were compiled, but the next start loaded {loaded}"):
+                        desktop.warm(Path(temp), command, "clang++", b"")
+
     def test_programs_that_cannot_be_prepared_do_not_stop_the_setup(self):
+        # A stand-in for the runner: it fails in the long run and passes the short one, or fails there too.
+        for short, passes in (("print('[ps2run] stopped after 1 frames: frame limit reached')", True), ("raise SystemExit(1)", False)):
+            with tempfile.TemporaryDirectory() as temp, contextlib.redirect_stdout(io.StringIO()) as said:
+                command = [sys.executable, "-c", f"import sys\nif sys.argv[sys.argv.index('--frames') + 1] == '1': {short}\nelse: raise SystemExit(1)"]
+                if passes:
+                    desktop.prepare_programs(Path(temp), command, "clang++", b"")
+                    self.assertIn("were not all prepared", said.getvalue())
+                else:
+                    with self.assertRaisesRegex(RuntimeError, "does not start"):
+                        desktop.prepare_programs(Path(temp), command, "clang++", b"")
+
+    def test_an_interrupted_setup_leaves_nothing_that_counts(self):
         with tempfile.TemporaryDirectory() as temp:
-            for command in ([str(Path(temp) / "missing")], [sys.executable, "-c", "raise SystemExit(3)"]):
-                (Path(temp) / "vu").mkdir(exist_ok=True)
-                (Path(temp) / "vu/half.so").write_text("half")
-                with contextlib.redirect_stdout(io.StringIO()) as out:
-                    self.assertFalse(desktop.prepare_programs(Path(temp), command, "clang++"))
-                self.assertIn("The setup goes on", out.getvalue())
-                self.assertEqual(list((Path(temp) / "vu").iterdir()), [])
+            base = Path(temp)
+            slot, half, whole = (base / (c * 20) for c in "abc")
+            for name in ("downloads/tmpxyz/half.zip", "downloads/whole.zip", f"{slot.name}/tmpabc/x", f"{slot.name}/vu/half.so", f"{slot.name}/game/half", f"{slot.name}/ready.json",
+                         f"{slot.name}/build/kept.o", f"{half.name}/build/x", f"{whole.name}/ready.json", "linux-tools-1/ready", "SCES-50139-123.iso"):
+                (base / name).parent.mkdir(parents=True, exist_ok=True)
+                (base / name).write_text("x")
+            desktop.sweep(base, slot)
+            left = {f.relative_to(base).as_posix() for f in base.rglob("*") if f.is_file()}
+            self.assertEqual(left, {"downloads/whole.zip", f"{slot.name}/build/kept.o", f"{whole.name}/ready.json", "linux-tools-1/ready", "SCES-50139-123.iso"})
+            desktop.sweep(base, base / ("d" * 20))  # the very first setup has no folder yet
+
+    def test_a_download_shows_progress_and_arrives_whole_or_not_at_all(self):
+        with tempfile.TemporaryDirectory() as temp:
+            source, cache = Path(temp) / "source", Path(temp) / "cache"
+            source.write_bytes(bytes(3_000_000))
+            digest = hashlib.sha256(source.read_bytes()).hexdigest()
+            with contextlib.redirect_stdout(io.StringIO()) as said:
+                self.assertEqual(backend.fetch(cache, "one", source.as_uri(), digest), cache / "one")
+                with self.assertRaisesRegex(RuntimeError, "SHA-256"):
+                    backend.fetch(cache, "two", source.as_uri(), "0" * 64)
+                with self.assertRaisesRegex(RuntimeError, "could not be downloaded"):
+                    backend.fetch(cache, "three", (Path(temp) / "missing").as_uri(), digest)
+            self.assertIn("Downloading one", said.getvalue())
+            self.assertEqual([f.name for f in cache.iterdir()], ["one"])
+
+    def test_the_bar_never_goes_back(self):
+        with contextlib.redirect_stdout(io.StringIO()) as said, mock.patch.object(desktop, "_from", 0.0):
+            desktop.fetching(0.5, "tools")
+            desktop.fetching(1, "tools")
+            for part in (0, 0.5, 1):
+                desktop.progress(part, "game")
+        parts = [float(n) for n in re.findall(r"^progress ([\d.]+) ", said.getvalue(), re.M)]
+        self.assertEqual(parts, [0.1, 0.2, 0.2, 0.6, 1.0])
 
     def test_options_alone_take_the_disc_of_the_last_time(self):
         with tempfile.TemporaryDirectory(prefix="data [test] ") as temp:
@@ -286,6 +384,16 @@ class Player(unittest.TestCase):
             with self.assertRaisesRegex(RuntimeError, "runtime/table.tab"):
                 package.runtime_files(source)
 
+    def test_the_package_holds_everything_that_the_setup_reads(self):
+        import package
+        with tempfile.TemporaryDirectory() as temp:
+            for name in package.TOOLS:
+                (Path(temp) / name).parent.mkdir(parents=True, exist_ok=True)
+                (Path(temp) / name).write_bytes((ROOT / name).read_bytes())
+            code = "import sys; sys.path.insert(0, 'tools'); import build, desktop; print(len(desktop.ENTRIES.read_text()), len(list((build.ROOT / 'game-patches').glob('*.pnach'))))"
+            entries, patches = map(int, subprocess.check_output([sys.executable, "-B", "-c", code], cwd=temp, text=True).split())
+            self.assertTrue(entries and patches == len(list((ROOT / "game-patches").glob("*.pnach"))))
+
     def test_packaged_scripts_start_with_the_portable_python(self):
         """The Python that Windows players get does not look for modules beside a script; -I does the same here."""
         import package
@@ -305,6 +413,7 @@ class Player(unittest.TestCase):
                 self.assertEqual(desktop.compile_jobs(), jobs)
         finally:
             desktop.available_memory, desktop.os.cpu_count = real
+        self.assertGreater(desktop.available_memory(), 100 << 20)  # this system says it, whichever of the three it is
 
     def test_a_failed_setup_leaves_a_log(self):
         with tempfile.TemporaryDirectory() as temp:

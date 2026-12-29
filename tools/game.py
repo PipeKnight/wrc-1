@@ -14,13 +14,13 @@ OTHERS = {
 # The studio's driver, in this place on both accepted editions. Two early builds carry the European serial too: a preview of August 2001 keeps it
 # elsewhere, and a build of WRC II Extreme of July 2002 has other drivers.
 NEEDED = "WRC/IRX/EVO_OPT4.IRX"
-PROGRAMS = {}  # SHA-256 of each boot program that this port was tested with -> its version. Empty: nothing has been tested yet
+# SHA-256 of each boot program that this port was tested with -> its version
+PROGRAMS = {"7e497087328ab6d66b63c1a548c1c56932715ef94651fe57273bcf9fcc1955b1": "1.02 (SCES-50139)"}
 # SHA-1 of published whole images -> what they are. Only named in the log: an image with another sum is accepted all the same.
 IMAGES = {
     "0bb3d41737bc5465241eb7bb23b5170034c3766f": "SCES-50139 version 1.02, Europe, 2727444480 bytes (redump.org/disc/4607)",
 }
-# From power-on with a blank card into a race: tests/NAME.route and the frame it ends at. None recorded yet.
-ROUTES = {}
+ROUTES = {}  # tests/NAME.route that a package carries. The setup needs none: it finds the vector programs in the boot program
 
 
 def video(program):
