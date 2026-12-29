@@ -139,7 +139,7 @@ def available_memory():
             state = (ctypes.c_uint64 * 8)(64)
             return state[2] if ctypes.windll.kernel32.GlobalMemoryStatusEx(ctypes.byref(state)) else None
         if sys.platform == "darwin":
-            text = subprocess.check_output(["vm_stat"], text=True)
+            text = subprocess.check_output(["vm_stat"], stdin=subprocess.DEVNULL, text=True)
             return int(re.search(r"page size of (\d+)", text)[1]) * sum(int(n) for n in re.findall(r"^Pages (?:free|inactive|speculative): +(\d+)", text, re.M)) or None
         return int(re.search(r"^MemAvailable:\s*(\d+) kB", Path("/proc/meminfo").read_text(), re.M)[1]) << 10
     except (OSError, TypeError, ValueError, subprocess.SubprocessError):
@@ -323,7 +323,7 @@ def slot_for(base, elf):
         return None, None
     key = hashlib.sha256(elf)
     key.update(backend.revision().encode())
-    key.update(subprocess.check_output([compiler, "--version"]))
+    key.update(subprocess.check_output([compiler, "--version"], stdin=subprocess.DEVNULL))
     for name in ("build.py", "disc.py", "desktop.py", "entries.txt", "game.py", "linux_tools.py", "vectors.py"):
         key.update((ROOT / "tools" / name).read_bytes())
     for file in sorted((ROOT / "game-patches").glob("*.pnach")):
@@ -443,7 +443,7 @@ def play(args, slot, info, image, compiler):
     log = data / "logs" / (time.strftime("%Y%m%d-%H%M%S") + f"-{os.getpid()}.log")
     print(f"Session log: {log}", flush=True)
     with log.open("wb") as stream, shown(log):
-        code = subprocess.run(command, env=env, cwd=data, stdout=stream, stderr=subprocess.STDOUT).returncode
+        code = subprocess.run(command, env=env, cwd=data, stdin=subprocess.DEVNULL, stdout=stream, stderr=subprocess.STDOUT).returncode
     if code:
         raise RuntimeError(f"The game ended with an error ({code}); see {log}")
 
