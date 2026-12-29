@@ -4,8 +4,12 @@ The beginning of an independent port of WRC: World Rally Championship (Evolution
 [WRC 3](https://github.com/PipeKnight/wrc-3) and [WRC 4](https://github.com/PipeKnight/wrc-4) for Windows, Linux and macOS: it compiles the game on your computer from your own disc.
 
 **There is nothing to download yet.** Since 29 December 2026 the European disc runs on Linux from power-on to the finish of the first stage, Monte Carlo SS1, driven by my
-test driver without a window. A graphics card, Windows, macOS, and listening to the sound have not been tried. The first stages of Sweden and Portugal are driven
-to the finish too, and a saved rally goes on after a restart. The setup for players builds the game on Linux.
+test driver without a window. The first stages of Sweden and Portugal are driven to the finish too, and a saved rally goes on after a restart.
+
+- **Setup for players:** builds the game on Linux from the disc. Killed at every step, it left nothing running, and the next start went on.
+- **Graphics card:** the game starts and drives on one, in a window on Linux. Its pictures have not been compared yet, and the speed is open: the first runs were far too slow, and I am looking for the cause.
+- **Not tried yet:** Windows, macOS, listening to the sound, a person at the controller.
+
 [Status](docs/STATUS.md) says what was checked.
 
 If you have the American disc and Windows and want to play now: [WRC-Recomp](https://github.com/ADHD-TISM/WRC-Recomp) by ADHD-TISM is another, playable port of that edition. This project

@@ -34,7 +34,10 @@ From the unpacked Linux package and the European disc to a finished game, with a
 - **Icon:** the official European cover, see [ICON.md](../packaging/ICON.md). AppImage and tarball are built and start.
 - **Windows:** ending only the EXE would have left the setup running unseen, and the next start would have waited for it. The EXE now ties everything it starts to itself (`TieTogether` in `packaging/Launcher.cs`). Not tried yet.
 - **Unit tests:** 52, all pass.
-- **Not checked:** a real download, a graphics card in the game, a window, Windows, macOS, RecompLauncher. The packaged game ran for 300 pictures only.
+- **Graphics card:** the built game drives Monte Carlo on an NVIDIA card in a window on a virtual screen (Linux, Vulkan), at 1x and 2x. Its pictures were not compared. **Speed open:** 7 to 8 pictures a second on a busy server, because
+  the thread that hands the work to the card takes about 95 ms a picture. It seems to wait rather than to compute; the cause is not known yet.
+- **Launcher profile:** the packaged program refuses a wrong disc by name and starts with every setting of `recomplauncher.json` (software drawing, no real window). Not started from RecompLauncher itself.
+- **Not checked:** a real download, Windows, macOS, listening to the sound.
 
 ## 2026-12-29 · The first stage is driven to the finish
 
