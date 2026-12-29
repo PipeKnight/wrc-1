@@ -6,7 +6,7 @@
   "inputs": [
     {
       "id": "game",
-      "label": "Your PS2 disc image (ISO): WRC: World Rally Championship, Europe (SCES-50139); USA (SLUS-20419)",
+      "label": "Your PS2 disc image (ISO): WRC: World Rally Championship, Europe (SCES-50139) or USA (SLUS-20419)",
       "formats": [
         {
           "type": "file",

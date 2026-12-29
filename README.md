@@ -1,6 +1,6 @@
 # WRC: World Rally Championship Recomp
 
-The beginning of an independent port of WRC: World Rally Championship (Evolution Studios, 2001) for PlayStation 2. The goal is a port like my
+The beginning of an independent port of WRC: World Rally Championship (Evolution Studios, 2001) for PlayStation 2, in Japan WRC〜ワールド・ラリー・チャンピオンシップ〜. The goal is a port like my
 [WRC 3](https://github.com/PipeKnight/wrc-3) and [WRC 4](https://github.com/PipeKnight/wrc-4) for Windows, Linux and macOS: it compiles the game on your computer from your own disc.
 
 **There is nothing to download yet.** Since 29 December 2026 the European disc runs on Linux from power-on to the finish of the first stage, Monte Carlo SS1, driven by my
