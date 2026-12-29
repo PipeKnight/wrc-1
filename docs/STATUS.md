@@ -12,7 +12,9 @@ European disc, Linux, software drawing, no window, test driver with the left sti
 - **Sound:** the loudness is in the game's own volumes. At the start line and in the first seconds of driving up to 22 voices sound at once; the peaks of all of them add up to 1 to 5.4 times full scale, both master volumes stand at
   their highest (`0x3FFF`), and there is no reverb. In the loudest moments that were looked at about 15 % of the samples are cut. A console's sound chip cuts the sum as well. The same was found in WRC II Extreme. **Not checked:** a recording of a
   console, and listening.
-- **D-pad:** the menus do not read the stick. So the d-pad can push the stick as well without counting twice; a patch for this is being tested.
+- **D-pad:** the menus do not read the stick. So with this port left and right on the d-pad push the resting stick as well
+  (`patches/pad-dpad-steers.patch`), and both steer with "controller setup 2". The game's own setting stays as it is. Checked: six cases with a virtual controller, the 200 controller checks without the setting, and in the game that
+  d-pad and stick together count once in a menu. Not checked: a person driving with the d-pad.
 
 ## 2026-12-29 · The setup for players builds the game on Linux
 
@@ -23,11 +25,13 @@ From the unpacked Linux package and the European disc to a finished game, with a
 - **Vector programs:** the setup finds them in the boot program (`tools/vectors.py`) and compiles 220. A drive through 90 seconds of the first stage and the way there started 88; all of them are among the 220. The game keeps shared
   routines in one module and loads it together with each of the others, so they are compiled in pairs. No program of the first vector unit was started in either run, so the setup has no step for it any more.
 - **Time:** 8 and 15 minutes with six compile jobs on a busy server, 262 MB on the disk. A later start checks the files in 0.7 seconds.
-- **Closing it at any moment:** downloads and unpacked folders get their name only when they are whole, `ready.json` comes last, and the next start throws away what an interrupted one left. Killed without warning while reading the disc,
-  unpacking the sources and building the translator: no program stayed behind, and the next start went through. **Not yet tried:** killing it later, while the game or the vector programs are compiled.
+- **Closing it at any moment:** downloads and unpacked folders get their name only when they are whole, `ready.json` comes last, and the next start throws away what an interrupted one left. Killed without warning at eleven places: reading the disc,
+  unpacking the sources, building the translator (twice), compiling the game (at its beginning, in the middle and near its end), preparing the vector programs (twice), checking them, preparing the graphics card. No program stayed
+  behind, every next start went on, and the last one finished the game and ran it. `tools/check_interrupted.py` does the same with a made-up disc, for GitHub's Windows, Linux and macOS machines.
 - **Progress** moves through downloads, translator, game and vector programs; the longest pause was 15 seconds. On Windows the build tools are fetched before Python is there; their lines count for the first fifth of the bar. Not tried there.
 - **Compile jobs** follow threads and free memory on all three systems; read from Windows and macOS only by the code, not by a test there.
 - **Icon:** the official European cover, see [ICON.md](../packaging/ICON.md). AppImage and tarball are built and start.
+- **Windows:** ending only the EXE would have left the setup running unseen, and the next start would have waited for it. The EXE now ties everything it starts to itself (`TieTogether` in `packaging/Launcher.cs`). Not tried yet.
 - **Unit tests:** 52, all pass.
 - **Not checked:** a real download, a graphics card in the game, a window, Windows, macOS, RecompLauncher. The packaged game ran for 300 pictures only.
 
@@ -37,7 +41,7 @@ European disc, Linux, software drawing, no window. From power-on with a blank ca
 
 - **Finish:** 4:22.48 by the game's clock, 21st place; a more cautious driver finished as well. No code was missing. The driver's own count (266.90 s) runs on for a few seconds behind the finish.
 - **Controls:** on a blank card the game steers with the d-pad ("controller setup 1"), takes the buttons as digital and keeps the pad in digital mode for that. This port changes two instructions of version 1.02
-  (`game-patches/`), so new players start with the left stick ("controller setup 2") and analog buttons. Checked from a blank card. **With setup 2 the d-pad does not steer**; the control page is there to change it.
+  (`game-patches/`), so new players start with the left stick ("controller setup 2") and analog buttons. Checked from a blank card. In the game itself the d-pad does not steer with setup 2; see above for what this port adds.
   The stick has a dead zone of about 15 %, behind it the car turns the more, the further it is pushed. Not checked: how throttle and brake follow the pressure, and a saved game with other settings.
 - **Drawing packets** have to leave at the kick. WRC 3's setting `PS2_VU_DEFER_XGKICK=1` gave the ground and the car wrong textures: the game sends a shape twice, as two layers, and changes only the start of the packet
   between the two. Counted on the way to the stage and through it: 272 million packets, none unfinished at its kick. The backend already waits for one pair (`vu-kick-store.patch`).

@@ -33,6 +33,7 @@ python3 -B -m unittest discover -s tests
 
 The game itself starts with the d-pad for steering and digital buttons. With the European version 1.02 this port starts new players with the left stick and analog buttons instead
 ([game-patches](game-patches)). Everything can be changed in the game under options, control: "controller setup 1" is the d-pad, "controller setup 2" the left stick.
+With setup 2 this port lets left and right on the d-pad steer as well.
 
 ## Documents
 

@@ -1,0 +1,67 @@
+The d-pad steers too, in a game that lets only the stick or only the d-pad do it (PS2_PAD_DPAD_STEERS=1)
+
+By PipeKnight. The first WRC steers with the left stick in one of its controller set-ups and with the d-pad in another. With the setting, left and right on
+the d-pad push the resting left stick to its end as well; the d-pad's own buttons still reach the game. Only for games whose menus do not read the stick.
+Nothing changes without the setting. Test: PS2_PAD_DPAD_STEERS=1 ps2padtest.
+
+diff --git a/host/pad_test.cpp b/host/pad_test.cpp
+--- a/host/pad_test.cpp
++++ b/host/pad_test.cpp
+@@ -640,6 +640,34 @@
+     check(buttons(escape) == ((1u << 3) | (1u << 12)), "Esc: Start and Triangle");
+ }
+ 
++// PS2_PAD_DPAD_STEERS=1: the d-pad pushes the left stick too, unless the stick itself is pushed.
++int test_dpad_steers() {
++    plug(0);
++    pump();
++    set_up_pad(0);
++    const auto at = [](unsigned bit, int x, const char *what) {
++        const auto a = poll_state(0);
++        check(buttons(a) == (bit ? 1u << bit : 0u) && a[7] == x && a[8] == 0x80, "%s: buttons %04X, left stick %u %u", what, buttons(a), a[7], a[8]);
++    };
++    at(0, 0x80, "at rest");
++    button(0, SDL_CONTROLLER_BUTTON_DPAD_LEFT, true);
++    at(7, 0x00, "d-pad left");
++    axis(0, SDL_CONTROLLER_AXIS_LEFTX, 32767);
++    at(7, 0xFF, "d-pad left, stick right: the stick counts");
++    axis(0, SDL_CONTROLLER_AXIS_LEFTX, 0);
++    button(0, SDL_CONTROLLER_BUTTON_DPAD_LEFT, false);
++    button(0, SDL_CONTROLLER_BUTTON_DPAD_RIGHT, true);
++    at(5, 0xFF, "d-pad right");
++    button(0, SDL_CONTROLLER_BUTTON_DPAD_RIGHT, false);
++    button(0, SDL_CONTROLLER_BUTTON_DPAD_UP, true);
++    at(4, 0x80, "d-pad up");
++    button(0, SDL_CONTROLLER_BUTTON_DPAD_UP, false);
++    at(0, 0x80, "released");
++    unplug(0);
++    std::printf("d-pad test: %d checks, %d failed\n", g_checks, g_failed);
++    return g_failed ? 1 : 0;
++}
++
+ int main() {
+     std::setvbuf(stdout, nullptr, _IONBF, 0);
+     SDL_SetMainReady();
+@@ -654,6 +682,7 @@
+         std::printf("note: a real controller is connected (%s); the checks below assume it is idle\n", SDL_JoystickNameForIndex(i));
+     ps2::iop::sio2::reset();
+     if (wheel::enabled()) return test_wheel();
++    if (ps2::os::env("PS2_PAD_DPAD_STEERS") == "1") return test_dpad_steers();
+     pump();
+ 
+     std::printf("port 1 with no controller (the keyboard drives it)\n");
+diff --git a/host/window.cpp b/host/window.cpp
+--- a/host/window.cpp
++++ b/host/window.cpp
+@@ -1001,6 +1001,11 @@
+         stick(pad, SDL_CONTROLLER_AXIS_RIGHTX, SDL_CONTROLLER_AXIS_RIGHTY, rx, ry);
+     }
+     if (port == 0 && (keyboard || active())) pad_ports::in_use = !keyboard;
++    // PS2_PAD_DPAD_STEERS=1: left and right on the d-pad push the resting left stick as well, for a game that lets only one of the two steer.
++    // Such a game must not read the stick in its menus, or one press would count twice.
++    static const bool dpad_steers = ps2::os::env("PS2_PAD_DPAD_STEERS") == "1";
++    if (dpad_steers && !pushed(lx) && !(port == 0 && wheel::enabled()))
++        if (const std::uint16_t side = pressed & (kLeft | kRight); side == kLeft || side == kRight) lx = side == kLeft ? 0x00 : 0xFF;
+     if (port == 0 && wheel::enabled()) wheel::read(pressed, lx, l2, r2);
+     const bool unfocused = g_background && g_script.empty();
+     if (unfocused || g_menu.is_open() || wheel::step >= 0) g_block_input[port] = true;
