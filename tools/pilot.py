@@ -110,7 +110,7 @@ class Driver:
         if not 0x100000 <= car < (32 << 20) - road.CLOCK - 8:
             return 0, 128
         m = self.guest.read(car, "16f")
-        pos, right, ahead = (m[12], m[14]), (m[0], m[2]), (m[8], m[10])  # forward is +z here, -z in WRC 3
+        pos, right, ahead = (m[12], m[14]), (m[0], m[2]), (m[8], m[10])  # forward is +z here (-z in WRC 3), so turning right lowers the yaw
         clock = road.clock(self.guest.block(car + road.CLOCK, 8))
         self.stood = self.stood + 1 if clock and self.clock and clock[0] == self.clock[0] else 0
         self.ran, self.clock = self.ran or bool(clock and self.clock and clock[0] == self.clock[0] + 1), clock
@@ -138,7 +138,7 @@ class Driver:
             i += 1
         t = c[i][0] - pos[0], c[i][1] - pos[1]
         error = math.atan2(t[0] * right[0] + t[1] * right[1], t[0] * ahead[0] + t[1] * ahead[1])
-        steer = max(-1.0, min(1.0, self.a.gain * error - self.a.damp * rate))
+        steer = max(-1.0, min(1.0, self.a.gain * error + self.a.damp * rate))
         stick = max(0, min(255, round(128 + 127 * steer)))
         self.still = self.still + 1 if v < 0.5 and path.gone[-1] - path.gone[at] < 200 else 0
         if self.still > 25:
@@ -168,7 +168,7 @@ def main():
     p.add_argument("--hold", default="")
     p.add_argument("--steer", default="", help="FRAME:VALUE,... held until the next entry")
     p.add_argument("--car", type=lambda s: int(s, 0), help="address of the body matrix; follow the road")
-    p.add_argument("--car-pointer", type=lambda s: int(s, 0), help="address that holds the matrix's address (American edition: 0x22e664)")
+    p.add_argument("--car-pointer", type=lambda s: int(s, 0), help="address that holds the matrix's address (European edition: 0x23c414, American: 0x22e664)")
     p.add_argument("--rate", type=int, default=50, help="pictures a second: 50, American edition 60")
     p.add_argument("--watch", action="store_true", help="with --car: only log the position, for replays")
     p.add_argument("--start", type=int, default=0, help="drive from this frame on; only --tap before it")

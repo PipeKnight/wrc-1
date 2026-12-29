@@ -16,6 +16,9 @@ python3 -I scripts/disc.py extract "$iso" "$game/disc" "$program" > /dev/null
 work=$(mktemp -d "$backend/scan-XXXXXX"); trap 'rm -rf "$work"' EXIT
 build/tools/eerecomp "$game/disc/$program" --out "$work" | head -1
 python3 -B "$root/tools/scan_entries.py" "$scanners" "$game/disc/$program" "$work" "$game/entries.txt"
+# Small changes to the program of one exact version, named by serial and checksum (game-patches/); other versions are translated as they are.
+crc=$(python3 -I scripts/pnach.py crc "$game/disc/$program")
+for file in "$root"/game-patches/*_"$crc".pnach; do [ ! -f "$file" ] || set -- "$@" --pnach "$file"; done
 port() { PS2_JOBS=${PS2_JOBS:-6} bash scripts/port.sh "$name" "$iso" --native-only --no-explore "$@"; }
 port "$@"
 # The first vector unit's programs, once their block is known (tools/vu0.py); a second pass compiles them in.

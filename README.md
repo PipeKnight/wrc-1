@@ -3,8 +3,8 @@
 The beginning of an independent port of WRC: World Rally Championship (Evolution Studios, 2001) for PlayStation 2. The goal is a port like my
 [WRC 3](https://github.com/PipeKnight/wrc-3) and [WRC 4](https://github.com/PipeKnight/wrc-4) for Windows, Linux and macOS: it compiles the game on your computer from your own disc.
 
-**Nothing has run yet, and there is nothing to download.** I had no image of the disc when I wrote this. What is here is the common structure of my
-WRC ports, the check of the disc, a test driver for the stages that waits for its first try, and notes about what has to be found out for this game.
+**There is nothing to download yet.** Since 29 December 2026 the European disc runs on Linux from power-on to the finish of the first stage, Monte Carlo SS1, driven by my
+test driver without a window. A graphics card, Windows, macOS, sound, saving and the other rallies have not been tried, and the setup for players does not build the game yet.
 [Status](docs/STATUS.md) says what was checked.
 
 If you have the American disc and Windows and want to play now: [WRC-Recomp](https://github.com/ADHD-TISM/WRC-Recomp) by ADHD-TISM is another, playable port of that edition. This project
@@ -16,7 +16,7 @@ No game data is included, and none will be.
 
 | Disc | Edition | State |
 | --- | --- | --- |
-| `SCES-50139` | Europe, seven languages | accepted by its serial; not tried yet |
+| `SCES-50139` | Europe, seven languages | accepted by its serial; version 1.02 runs through the first stage |
 | `SLUS-20419` | USA | accepted by its serial; not tried yet, and I have no copy |
 | `SLPS-25099`, `SLPM-74406` | Japan | the setup names them and refuses them for now |
 
@@ -27,6 +27,11 @@ program, version, volume name and sums.
 python3 -B tools/disc.py IMAGE    # describe an image and say whether the setup would take it
 python3 -B -m unittest discover -s tests
 ```
+
+## Controls
+
+The game itself starts with the d-pad for steering and digital buttons. With the European version 1.02 this port starts new players with the left stick and analog buttons instead
+([game-patches](game-patches)). Everything can be changed in the game under options, control: "controller setup 1" is the d-pad, "controller setup 2" the left stick.
 
 ## Documents
 

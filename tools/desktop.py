@@ -141,9 +141,9 @@ def installed(slot):
 def environment(slot, compiler, api="auto"):
     env = {k: v for k, v in os.environ.items() if not k.upper().startswith("PS2_")}
     # The game's code is translated from memory, optimised at once (no quick first version), and code met only once is interpreted.
-    # The settings are WRC 3's. PS2_VU_DEFER_XGKICK and PS2_LANGUAGE are not yet compared with this game (docs/FIND-AGAIN.md).
+    # The settings are WRC 3's. PS2_LANGUAGE is not yet compared with this game (docs/FIND-AGAIN.md).
     env.update(PS2_EE_LIVE=str(slot / "ee"), PS2_EE_LIVE_QUICK="off", PS2_EE_LIVE_REPEATED_INTERPRET="1", PS2_LANGUAGE="1",
-               PS2_VU_LIVE=str(slot / "vu"), PS2_VU_LIVE_DRAIN="1", PS2_VU_DEFER_XGKICK="1", PS2_VU_CXX=str(compiler),
+               PS2_VU_LIVE=str(slot / "vu"), PS2_VU_LIVE_DRAIN="1", PS2_VU_CXX=str(compiler),
                PS2_WHEEL_FFB="off", PS2_WINDOW_TITLE=TITLE, PS2_NO_LOG_COPY="1")
     if api == "software":
         env["PS2_GS"] = "cpu"

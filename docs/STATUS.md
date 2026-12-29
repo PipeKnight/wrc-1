@@ -1,5 +1,24 @@
 # WRC: World Rally Championship — status
 
+## 2026-12-29 · The first stage is driven to the finish
+
+European disc, Linux, software drawing, no window. From power-on with a blank card through the menus into Monte Carlo SS1 St. Pierre-Entrevaux, and to the results page. The test driver steers with the left stick.
+
+- **Finish:** 4:22.48 by the game's clock, 21st place; a more cautious driver finished as well. No code was missing. The driver's own count (266.90 s) runs on for a few seconds behind the finish.
+- **Controls:** on a blank card the game steers with the d-pad ("controller setup 1"), takes the buttons as digital and keeps the pad in digital mode for that. This port changes two instructions of version 1.02
+  (`game-patches/`), so new players start with the left stick ("controller setup 2") and analog buttons. Checked from a blank card. **With setup 2 the d-pad does not steer**; the control page is there to change it.
+  The stick has a dead zone of about 15 %, behind it the car turns the more, the further it is pushed. Not checked: how throttle and brake follow the pressure, and a saved game with other settings.
+- **Drawing packets** have to leave at the kick. WRC 3's setting `PS2_VU_DEFER_XGKICK=1` gave the ground and the car wrong textures: the game sends a shape twice, as two layers, and changes only the start of the packet
+  between the two. Counted on the way to the stage and through it: 272 million packets, none unfinished at its kick. The backend already waits for one pair (`vu-kick-store.patch`).
+- **Vector programs:** compiled and interpreted, 12 of 12 pictures the same.
+- **Views:** behind the car, bonnet, bumper and two from inside draw cleanly. The interior is very dark; whether the game means it so is not known.
+- **Brightness:** one display circuit (PMODE `0x62`), the finished picture is copied unchanged, and in the picture that was traced no pass brightens the whole screen. The dim look seems to be the game's own; there was no picture from
+  a console to compare.
+- **Sound:** very loud. 2.8 % of the samples stand at full scale in the first 20 seconds of the stage, 1.5 % over the whole. The cause has not been looked into for this game, and nobody has listened to it.
+- **Unit tests:** 45, one skipped because there is no icon yet.
+- **Not checked:** a graphics card, a window, a person at the pad, other rallies, replays, saving and loading, Windows, macOS, the American edition, packages, RecompLauncher. The players' setup still follows WRC 3, whose program is packed,
+  and does not build this game yet.
+
 ## 2026-12-28 · The game runs up to the first stage's start menu
 
 The first build ran at the first try, without a change to a patch. European disc, Linux, software drawing, no window, blank card; Windows, macOS, a graphics card and a person at the pad have not been tried.
@@ -8,7 +27,7 @@ The first build ran at the first try, without a change to a patch. European disc
 - **Seen:** language, card question, formatting the blank card, logos, opening film, main menu, difficulty, car, driver, map, set-up, "start race" of Monte Carlo SS1 in the championship.
 - **Pace in the menus:** 2,262 new pictures in 2,400 refreshes, so 50 a second.
 - **Route:** `tests/start.route`. Cross ends the logos and the film. The card screen starts at "retry"; right selects "format".
-- **Two looks a run:** captures at odd distances alternate between the two half pictures and differ by one line. Capture at even distances.
+- **Two looks a run:** captures at odd distances alternate between the two half pictures and differ slightly. Capture at even distances.
 - **Log:** the game writes register `0x0F` once for each vector program; the runtime calls it unknown. In this place it means "nothing", and the pictures show no fault.
 
 ## 2026-12-28 · The European disc

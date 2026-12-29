@@ -50,8 +50,7 @@ def main():
     cache.mkdir(exist_ok=True)
     env = {k: v for k, v in os.environ.items() if not k.startswith("PS2_")}
     env.update(PS2_EE_LIVE=str(cache), PS2_EE_LIVE_REPEATED_INTERPRET="1", PS2_EE_LIVE_JOBS="2",
-               PS2_VU_CXX="clang++", PS2_VU_INTERPRET="1", PS2_LANGUAGE="1",
-               PS2_VU_DEFER_XGKICK="1")
+               PS2_VU_CXX="clang++", PS2_VU_INTERPRET="1", PS2_LANGUAGE="1")
     if a.soft:
         env["PS2_GS"] = "soft"
     if a.sparse:
@@ -70,6 +69,8 @@ def main():
     cmd = [a.backend / f"build/native-{a.name}/ps2run", program, "--disc", a.iso.resolve(), game.video(program.name),
            "--frames", str(a.frames), "--frame-every", str(a.every), "--frames-dir", out,
            "--misses", out / "misses.txt", "--memcard", card]
+    if (folder / "patches.txt").is_file():
+        cmd += ["--patches", folder / "patches.txt"]
     for press in a.press:
         cmd += ["--press", press]
     if a.save_state:

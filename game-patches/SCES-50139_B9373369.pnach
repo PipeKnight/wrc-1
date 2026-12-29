@@ -1,0 +1,7 @@
+gametitle=WRC: World Rally Championship, SCES-50139, version 1.02
+comment=Written for this port. New players start with "controller setup 2" (left stick) and analog buttons instead of setup 1 (d-pad) and digital ones.
+// The routine at 0x13AF10 fills in the default settings; its loop over the two players stores 0 for the set-up and 0 for the buttons.
+// Now it stores 1, which it holds in register 4 at that point. A saved game brings its own settings, and the control page changes both as before.
+// 0x13B178: sw zero,52(v1) -> sw a0,52(v1)     0x13B184: sw zero,56(v1) -> sw a0,56(v1)
+patch=0,EE,2013B178,extended,AC640034
+patch=0,EE,2013B184,extended,AC640038

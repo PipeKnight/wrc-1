@@ -108,7 +108,7 @@ class Bench:
         first, end = s["first"], s["first"] + self.frames
         env = {k: v for k, v in os.environ.items() if not k.startswith("PS2_")}
         env.update(PS2_EE_LIVE=str(self.ee), PS2_EE_LIVE_QUICK="off", PS2_EE_LIVE_REPEATED_INTERPRET="1", PS2_VU_LIVE=str(self.vu),
-                   PS2_VU_LIVE_DRAIN="1", PS2_VU_CXX=shutil.which("clang++-18") or "clang++", PS2_VU_DEFER_XGKICK="1",
+                   PS2_VU_LIVE_DRAIN="1", PS2_VU_CXX=shutil.which("clang++-18") or "clang++",
                    PS2_LANGUAGE="1", PS2_NO_LOG_COPY="1")
         command = [self.runner, next(p for p in (self.game / "disc").iterdir() if p.name == self.c["program"]), "--disc",
                    (ROOT / self.c["image"]).resolve(strict=True), video(self.c["program"]), "--load-state", (ROOT / s["state"]).resolve(strict=True),

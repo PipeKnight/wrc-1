@@ -1,5 +1,6 @@
 # FRAME:BUTTON:FRAMES, European disc, blank card. English, format the card, past the logos and the film, championship with the
-# settings offered; 'start race' of Monte Carlo SS1 is on the screen from picture 3525.
+# settings offered; 'start race' of Monte Carlo SS1 is on the screen from picture 3525;
+# the last line starts it, start lights at 4550.
 250:cross:8
 550:right:8
 700:cross:8
@@ -17,3 +18,4 @@
 3100:cross:8
 3300:cross:8
 3500:cross:8
+3720:cross:8

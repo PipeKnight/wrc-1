@@ -20,7 +20,7 @@ again for the European disc in either case. After reading it I found no reason f
 | Stuck cars: back up two seconds with Square, steering the other way | the same | `pilot.py` already did that; its own way kept |
 | Route: power-on, card question, title, Single Rally, first stage; between stages | `NOTES.md`, `pad.c` | finding, for step 4 of [FIND-AGAIN](FIND-AGAIN.md); the European disc also asks for a language, so frames will differ |
 | 23 constructors behind the data, one block of code linked for other addresses | `regen.sh`, `extra_ee.txt` | finding; the list of addresses checks my scan if an American image comes |
-| Kicks before the packet is whole, the wait for P that lets a division finish, flags read exactly four pairs later | `NOTES.md`, `vu.c`, `vu_core.h` | finding: test cases for my runtime |
+| Kicks before the packet is whole, the wait for P that lets a division finish, flags read exactly four pairs later | `NOTES.md`, `vu.c`, `vu_core.h` | finding: test cases for my runtime. Counted on 29 December 2026: no kick before the packet is whole in the first stage ([STATUS](STATUS.md)) |
 | Sum of the voices passes full scale at the start of a stage | `NOTES.md`, `spu2.c` | finding: my runtime already multiplies in 64 bits (`sound-headroom`); to be heard once |
 | A movie's sound ring needs an interrupt for each half; a voice clip larger than the free IOP memory must be refused, not fatal; a missing folder on the card answers -4 | `NOTES.md` | finding: things to check when the menus run |
 | Row of the depth buffer read back for the sun's flare | `rowcache.c`, `main.c` | finding: count it with `late-depth.patch` of my Enthusia port, which is written for this |
