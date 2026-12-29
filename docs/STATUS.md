@@ -35,10 +35,21 @@ From the unpacked Linux package and the European disc to a finished game, with a
 - **Windows:** ending only the EXE would have left the setup running unseen, and the next start would have waited for it. The EXE now ties everything it starts to itself (`TieTogether` in `packaging/Launcher.cs`).
   Proven on GitHub's Windows machine on 29 December with the made-up disc: ended at 13 places, nothing stayed behind, and every next start went on.
 - **Unit tests:** 52, all pass.
-- **Graphics card:** the built game drives Monte Carlo on an NVIDIA card in a window on a virtual screen (Linux, Vulkan), at 1x and 2x. Its pictures were not compared. **Speed open:** 7 to 8 pictures a second on a busy server, because
-  the thread that hands the work to the card takes about 95 ms a picture. It seems to wait rather than to compute; the cause is not known yet.
+- **Graphics card:** the built game drives Monte Carlo and Sweden on an NVIDIA RTX 4000 SFF (Linux, Vulkan) at 1x and 2x. Its pictures were not compared.
+- **Speed,** from the start line, 940 pictures each, without a window and without a limit, one run each, on a very busy server (load 80 to 97), so the pictures a second are too low rather than too high. The game needs 50.
+
+  | Scene, scale | 4 slow cores: average, slowest 1 % | 2 slow cores | Processor time a picture, all threads |
+  | --- | --- | --- | --- |
+  | Monte Carlo, 1x | 46.7, 26.0 | 40.4, 24.4 | 38 to 39 ms |
+  | Monte Carlo, 2x | 42.2, 22.1 | 35.1, 18.1 | 45 to 46 ms |
+  | Sweden, 1x | 53.0, 26.2 | 43.6, 25.9 | 38 ms |
+  | Sweden, 2x | 39.1, 21.3 | 36.5, 22.0 | 45 to 46 ms |
+
+  The vector unit (12 ms) and the translation for the card (11 ms at 1x, 15 at 2x) are the busiest threads; emulation takes 7. No vector program was compiled late.
+- **Not a fault of the game:** the first figures, 7 to 8 pictures a second, came from a window on the server's virtual screen. Showing a picture there costs the drawing thread about 90 ms inside the system. WRC 3 1.0.2 loses the same in the same window.
+  Speed is measured without a window there; a real screen has not been tried.
 - **Launcher profile:** the packaged program refuses a wrong disc by name and starts with every setting of `recomplauncher.json` (software drawing, no real window). Not started from RecompLauncher itself.
-- **Not checked:** a real download, Windows, macOS, listening to the sound.
+- **Not checked:** the real game on Windows (GitHub only had the made-up disc, with real downloads), macOS, listening to the sound.
 
 ## 2026-12-29 · The first stage is driven to the finish
 

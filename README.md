@@ -6,9 +6,10 @@ The beginning of an independent port of WRC: World Rally Championship (Evolution
 **There is nothing to download yet.** Since 29 December 2026 the European disc runs on Linux from power-on to the finish of the first stage, Monte Carlo SS1, driven by my
 test driver without a window. The first stages of Sweden and Portugal are driven to the finish too, and a saved rally goes on after a restart.
 
-- **Setup for players:** builds the game on Linux from the disc. Killed at every step, it left nothing running, and the next start went on.
-- **Graphics card:** the game starts and drives on one, in a window on Linux. Its pictures have not been compared yet, and the speed is open: the first runs were far too slow, and I am looking for the cause.
-- **Not tried yet:** Windows, macOS, listening to the sound, a person at the controller.
+- **Setup for players:** builds the game on Linux from the disc. On Linux and Windows it was killed at every step with a made-up disc: nothing kept running, and the next start went on.
+- **Graphics card:** the game starts and drives on one, on Linux. Its pictures have not been compared yet. On two slow server cores it reached 40 to 44 pictures a second at the PS2's resolution while the server was busy; the game needs 50.
+  How fast it is on a real screen is not known yet ([figures](docs/STATUS.md)).
+- **Not tried yet:** the game itself on Windows, anything of the setup on macOS, listening to the sound, a person at the controller.
 
 [Status](docs/STATUS.md) says what was checked.
 
