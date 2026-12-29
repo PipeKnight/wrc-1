@@ -46,8 +46,19 @@ Images, the boot program, generated code, saves and captures stay under `local/`
 - [WRC-Recomp](https://github.com/ADHD-TISM/WRC-Recomp) by ADHD-TISM, commit `6648824d58debf8b5a70ec98aee84c9cca651d05` of 26 December 2026, under the
   [MIT licence](third_party/wrc-recomp/LICENSE). `tools/road.py`, which finds the road and the stage clock in the game's memory, is translated from its autopilot
   (`wrcrecomp/runtime/pad.c`) to Python and changed as its head says. Its notes supplied most of what [docs/FINDINGS.md](docs/FINDINGS.md) knows about this game.
-- [ps2-native-recomp](https://github.com/exoteric33/ps2-native-recomp) by exoteric33, Samir Nuri and others (MIT up to 17 December 2026): the
-  translator and the runtime, at the revision pinned in `tools/backend.py`. The `upstream-*.patch` files bring later MIT commits by ripsnort, exoteric33,
+- [ps2-native-recomp](https://github.com/exoteric33/ps2-native-recomp) by exoteric33, Samir Nuri and others (MIT up to 17 December 2026,
+  [licence text](patches/LICENSE)): the translator and the runtime, at commit `157e1781de61c1b338986a8f6350024838c048f1`, pinned in `tools/backend.py`. The `upstream-*.patch` files bring later MIT commits by ripsnort, exoteric33,
   Stilgear and AsuraSerph to it; each names its commits. The other patches are shared with my other PS2 ports.
+- [gt4-staticrecomp](https://github.com/AlexWooz/gt4-staticrecomp) by João Alano and the GT4Recomp contributors, commit `fa4ce44e6083b317110bb82a3e63d9c3d023953c`,
+  MIT: its scanner found most of the places in `tools/entries.txt`. None of its code is in this repository; `tools/scan_entries.py` is mine and calls it from a copy beside it.
 - [SDL_GameControllerDB](https://github.com/mdqinc/SDL_GameControllerDB) at commit `70f82c2cf9390c3f0add552eb36b60d360c4f91d`, unchanged: the button
   layouts of controllers that SDL itself does not know, under the [zlib licence](third_party/gamecontrollerdb/LICENSE).
+- The player setup, the packaging, `tools/vectors.py`, `tools/scan_entries.py` and most of `patches/` come from my other PS2 ports, first of all
+  [WRC 3](https://github.com/PipeKnight/wrc-3) and Kaido Battle 2.
+
+The setup downloads the rest to the player's computer; none of it is in this repository, and each part keeps its own licence: wgpu-native, SDL2 and on Windows the DirectX shader
+compiler; as build tools on Windows llvm-mingw, CMake, Ninja and Python, on Linux systems without any the packages listed in `tools/linux-sdk.explicit` from
+[conda-forge](https://conda-forge.org), installed with [micromamba](https://github.com/mamba-org/mamba). The AppImage starts with the MIT-licensed
+[runtime of the AppImage project](https://github.com/AppImage/type2-runtime).
+
+The icon is the game's official cover. It belongs to its owners and is not covered by the MIT licence ([details](packaging/ICON.md)).
