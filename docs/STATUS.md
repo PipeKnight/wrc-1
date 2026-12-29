@@ -51,7 +51,9 @@ From the unpacked Linux package and the European disc to a finished game, with a
   - **Gain,** on the card at 1x, two slow cores, 700 pictures, four rounds in turn, median: processor time a picture 41.3 to 38.0 ms (Monte Carlo) and 38.5 to 35.2 ms (Sweden), instructions 7 and 8 % less. Pictures a second 39.5 to 40.0 and 43.7 to 44.4,
     within the noise of a busy server. The goal of 50 with something to spare is not reached.
   - `ps2vucleanuptest` failed with and without them, because it expected the sums from before `vu1-exact-madd`. Corrected in `vu1-cleanup-test-madd`; it passes for AVX2, SSE4.1 and SSE2.
-- **The card against the software renderer** at 1x: in 24 pictures each, 650 clearly different pixels in Monte Carlo and 1,802 in Sweden, at most 206 in one picture. Where they lie has not been looked at yet.
+- **The card against the software renderer** at 1x: in 24 pictures each, 650 clearly different pixels in Monte Carlo and 1,802 in Sweden, at most 206 in one picture. In the worst picture of each they are
+  single dots, nearly all in the lettering of the advertising banners beside the road; nothing is missing. In both renderers a straight edge crosses the road at the start line of Sweden, where the tyre tracks do not
+  meet. It stays behind when the car drives off, so it is probably a join in the game's own road; somebody who knows the game on a console should look.
 - **Not a fault of the game:** the first figures, 7 to 8 pictures a second, came from a window on the server's virtual screen. Showing a picture there costs the drawing thread about 90 ms inside the system. WRC 3 1.0.2 loses the same in the same window.
   Speed is measured without a window there; a real screen has not been tried.
 - **Launcher profile:** the packaged program refuses a wrong disc by name and starts with every setting of `recomplauncher.json` (software drawing, no real window). Not started from RecompLauncher itself.
