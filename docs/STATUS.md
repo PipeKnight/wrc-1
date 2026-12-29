@@ -28,11 +28,12 @@ From the unpacked Linux package and the European disc to a finished game, with a
 - **Closing it at any moment:** downloads and unpacked folders get their name only when they are whole, `ready.json` comes last, and the next start throws away what an interrupted one left. Killed without warning at eleven places: reading the disc,
   unpacking the sources, building the translator (twice), compiling the game (at its beginning, in the middle and near its end), preparing the vector programs (twice), checking them, preparing the graphics card. No program stayed
   behind, every next start went on, and the last one finished the game and ran it. With a made-up disc a compiler twice went on until its file was done, because Ninja gives each one a process group of its own;
-  `tools/together.py` now ends the whole tree of processes, and the repeated test left nothing behind. `tools/check_interrupted.py` does the same with a made-up disc, for GitHub's Windows, Linux and macOS machines.
+  `tools/together.py` now ends the whole tree of processes. GitHub's Linux machine showed a second way: the broken pipe ended Ninja before anybody looked. The lines of the build now go through that file as well, and a test holds both ways. `tools/check_interrupted.py` does the same with a made-up disc, for GitHub's Windows, Linux and macOS machines.
 - **Progress** moves through downloads, translator, game and vector programs; the longest pause was 15 seconds. On Windows the build tools are fetched before Python is there; their lines count for the first fifth of the bar. Not tried there.
 - **Compile jobs** follow threads and free memory on all three systems; read from Windows and macOS only by the code, not by a test there.
 - **Icon:** the official European cover, see [ICON.md](../packaging/ICON.md). AppImage and tarball are built and start.
-- **Windows:** ending only the EXE would have left the setup running unseen, and the next start would have waited for it. The EXE now ties everything it starts to itself (`TieTogether` in `packaging/Launcher.cs`). Not tried yet.
+- **Windows:** ending only the EXE would have left the setup running unseen, and the next start would have waited for it. The EXE now ties everything it starts to itself (`TieTogether` in `packaging/Launcher.cs`).
+  Proven on GitHub's Windows machine on 29 December with the made-up disc: ended at 13 places, nothing stayed behind, and every next start went on.
 - **Unit tests:** 52, all pass.
 - **Graphics card:** the built game drives Monte Carlo on an NVIDIA card in a window on a virtual screen (Linux, Vulkan), at 1x and 2x. Its pictures were not compared. **Speed open:** 7 to 8 pictures a second on a busy server, because
   the thread that hands the work to the card takes about 95 ms a picture. It seems to wait rather than to compute; the cause is not known yet.

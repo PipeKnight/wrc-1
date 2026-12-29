@@ -291,7 +291,7 @@ def compile_game(args, slot, base, start, share):
             translated |= line.startswith("Translated")
             step = re.match(r"\[(\d+)/(\d+)\] ", line)
             if line.startswith("Downloading "):
-                progress(start, line.strip())
+                progress(start if translated else start - 0.02, line.strip())
             elif not step:
                 print(line, end="", flush=True)
             elif not translated:

@@ -1,6 +1,6 @@
 """Close the packaged setup without warning at every step and start it again: nothing may stay behind that stops or spoils a later start.
 
-usage: check_interrupted.py PROGRAM [--disc IMAGE]      PROGRAM: the EXE, AppRun or the app's AppRun
+usage: check_interrupted.py PROGRAM [--disc IMAGE]      PROGRAM: the EXE, AppRun or the app's program
 
 Without --disc it makes up a disc: the game's serial, a tiny program of our own and forty small vector programs. So it needs no game data and runs on
 any machine; the tools and libraries are downloaded as on a player's computer."""
@@ -110,6 +110,11 @@ def main():
                 faults.append(f"{where}: this step did not come")
                 if code:
                     break
+            if hit and not code:  # without a graphics card its step is over at once
+                if where != STEPS[-1][0]:
+                    faults.append(f"{where}: ended before it was closed")
+                for ready in data.glob("cache/setup/*/ready.json"):
+                    ready.unlink()
             time.sleep(3)
             if still := left(marker):
                 faults.append(f"{where}: still running: {still}")
