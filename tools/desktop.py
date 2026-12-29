@@ -444,6 +444,7 @@ def play(args, slot, info, image, compiler):
     print(f"Session log: {log}", flush=True)
     with log.open("wb") as stream, shown(log):
         code = subprocess.run(command, env=env, cwd=data, stdin=subprocess.DEVNULL, stdout=stream, stderr=subprocess.STDOUT).returncode
+    together.let_go()
     if code:
         raise RuntimeError(f"The game ended with an error ({code}); see {log}")
 
