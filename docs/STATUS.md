@@ -1,5 +1,19 @@
 # WRC: World Rally Championship — status
 
+## 2026-12-29 · Snow, gravel, saving, and where the loud sound comes from
+
+European disc, Linux, software drawing, no window, test driver with the left stick.
+
+- **Sweden SS1 Rammen (snow):** finished in 2:43.62, 15th. **Portugal SS1 Piodao (gravel):** 3:39.60, 16th. No code was missing. A picture every four seconds was looked at: road, car, dust, snow, map, arrows and split times
+  look right. On a new card the single rally offers Monaco, Sweden, Portugal and Spain; the other ten are locked.
+- **Championship:** after the stage come the replay with its menu, the name for the record, the standings, and stage 2 of Monte Carlo up to its start.
+- **Saving:** the game saves the record by itself and a rally in progress under "save game" after the stage. After a cold start from power-on with that card "load a saved game" lists "monaco stage 2", and the championship goes on
+  with the same standings. Not tried: saving a replay, a full card, a damaged card.
+- **Sound:** the loudness is in the game's own volumes. At the start line and in the first seconds of driving up to 22 voices sound at once; the peaks of all of them add up to 1 to 5.4 times full scale, both master volumes stand at
+  their highest (`0x3FFF`), and there is no reverb. In the loudest moments that were looked at about 15 % of the samples are cut. A console's sound chip cuts the sum as well. The same was found in WRC II Extreme. **Not checked:** a recording of a
+  console, and listening.
+- **D-pad:** the menus do not read the stick. So the d-pad can push the stick as well without counting twice; a patch for this is being tested.
+
 ## 2026-12-29 · The setup for players builds the game on Linux
 
 From the unpacked Linux package and the European disc to a finished game, with an ordinary start of the package. The downloads lay ready in the folder, so fetching them was not part of the test.
