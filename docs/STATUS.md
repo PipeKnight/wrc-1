@@ -27,7 +27,8 @@ From the unpacked Linux package and the European disc to a finished game, with a
 - **Time:** 8 and 15 minutes with six compile jobs on a busy server, 262 MB on the disk. A later start checks the files in 0.7 seconds.
 - **Closing it at any moment:** downloads and unpacked folders get their name only when they are whole, `ready.json` comes last, and the next start throws away what an interrupted one left. Killed without warning at eleven places: reading the disc,
   unpacking the sources, building the translator (twice), compiling the game (at its beginning, in the middle and near its end), preparing the vector programs (twice), checking them, preparing the graphics card. No program stayed
-  behind, every next start went on, and the last one finished the game and ran it. `tools/check_interrupted.py` does the same with a made-up disc, for GitHub's Windows, Linux and macOS machines.
+  behind, every next start went on, and the last one finished the game and ran it. With a made-up disc a compiler twice went on until its file was done, because Ninja gives each one a process group of its own;
+  `tools/together.py` now ends the whole tree of processes, and the repeated test left nothing behind. `tools/check_interrupted.py` does the same with a made-up disc, for GitHub's Windows, Linux and macOS machines.
 - **Progress** moves through downloads, translator, game and vector programs; the longest pause was 15 seconds. On Windows the build tools are fetched before Python is there; their lines count for the first fifth of the bar. Not tried there.
 - **Compile jobs** follow threads and free memory on all three systems; read from Windows and macOS only by the code, not by a test there.
 - **Icon:** the official European cover, see [ICON.md](../packaging/ICON.md). AppImage and tarball are built and start.

@@ -107,4 +107,6 @@ def run(command, timeout=None, **options):
 
 
 if __name__ == "__main__":
-    watch(int(sys.argv[1]), sys.argv[2:])
+    if len(sys.argv) > 2:
+        watch(int(sys.argv[1]), sys.argv[2:])
+    print(__doc__)
