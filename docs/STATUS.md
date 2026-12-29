@@ -35,7 +35,7 @@ From the unpacked Linux package and the European disc to a finished game, with a
 - **Windows:** ending only the EXE would have left the setup running unseen, and the next start would have waited for it. The EXE now ties everything it starts to itself (`TieTogether` in `packaging/Launcher.cs`).
   Proven on GitHub's Windows machine on 29 December with the made-up disc: ended at 13 places, nothing stayed behind, and every next start went on.
 - **Unit tests:** 52, all pass.
-- **Graphics card:** the built game drives Monte Carlo and Sweden on an NVIDIA RTX 4000 SFF (Linux, Vulkan) at 1x and 2x. Its pictures were not compared.
+- **Graphics card:** the built game drives Monte Carlo and Sweden on an NVIDIA RTX 4000 SFF (Linux, Vulkan) at 1x and 2x.
 - **Speed,** from the start line, 940 pictures each, without a window and without a limit, one run each, on a very busy server (load 80 to 97), so the pictures a second are too low rather than too high. The game needs 50.
 
   | Scene, scale | 4 slow cores: average, slowest 1 % | 2 slow cores | Processor time a picture, all threads |
@@ -46,6 +46,12 @@ From the unpacked Linux package and the European disc to a finished game, with a
   | Sweden, 2x | 39.1, 21.3 | 36.5, 22.0 | 45 to 46 ms |
 
   The vector unit (12 ms) and the translation for the card (11 ms at 1x, 15 at 2x) are the busiest threads; emulation takes 7. No vector program was compiled late.
+- **Five speed patches of my other ports** (30 December; the table above is from before them): `vu1-processor-cleanup`, `vif-quick-commands`, `page-shifts`, `masked-unpack`, `iop-held-blocks`. Four more for the vector unit were already here.
+  - **Nothing changes:** 1,200 pictures from the start of Monte Carlo and of Sweden with each patch added in turn: the same cycles and sound, 48 of 48 pictures the same in software and 48 of 48 on the card.
+  - **Gain,** on the card at 1x, two slow cores, 700 pictures, four rounds in turn, median: processor time a picture 41.3 to 38.0 ms (Monte Carlo) and 38.5 to 35.2 ms (Sweden), instructions 7 and 8 % less. Pictures a second 39.5 to 40.0 and 43.7 to 44.4,
+    within the noise of a busy server. The goal of 50 with something to spare is not reached.
+  - `ps2vucleanuptest` failed with and without them, because it expected the sums from before `vu1-exact-madd`. Corrected in `vu1-cleanup-test-madd`; it passes for AVX2, SSE4.1 and SSE2.
+- **The card against the software renderer** at 1x: in 24 pictures each, 650 clearly different pixels in Monte Carlo and 1,802 in Sweden, at most 206 in one picture. Where they lie has not been looked at yet.
 - **Not a fault of the game:** the first figures, 7 to 8 pictures a second, came from a window on the server's virtual screen. Showing a picture there costs the drawing thread about 90 ms inside the system. WRC 3 1.0.2 loses the same in the same window.
   Speed is measured without a window there; a real screen has not been tried.
 - **Launcher profile:** the packaged program refuses a wrong disc by name and starts with every setting of `recomplauncher.json` (software drawing, no real window). Not started from RecompLauncher itself.

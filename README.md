@@ -7,7 +7,7 @@ The beginning of an independent port of WRC: World Rally Championship (Evolution
 test driver without a window. The first stages of Sweden and Portugal are driven to the finish too, and a saved rally goes on after a restart.
 
 - **Setup for players:** builds the game on Linux from the disc. On Linux and Windows it was killed at every step with a made-up disc: nothing kept running, and the next start went on.
-- **Graphics card:** the game starts and drives on one, on Linux. Its pictures have not been compared yet. On two slow server cores it reached 40 to 44 pictures a second at the PS2's resolution while the server was busy; the game needs 50.
+- **Graphics card:** the game starts and drives on one, on Linux. Its pictures are close to those of the exact software renderer. On two slow server cores it reached 40 to 44 pictures a second at the PS2's resolution while the server was busy; the game needs 50.
   How fast it is on a real screen is not known yet ([figures](docs/STATUS.md)).
 - **Not tried yet:** the game itself on Windows, anything of the setup on macOS, listening to the sound, a person at the controller.
 
