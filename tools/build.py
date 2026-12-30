@@ -119,9 +119,10 @@ def main():
         program.write_bytes(change(original, words))
         print(f"{len(words)} small changes for this version", flush=True)
     listed = game / "entries.txt"
-    report = subprocess.run([build / ("eerecomp" + EXE), program, *(["--entries", listed] if listed.is_file() and listed.stat().st_size else []), "--out", stage], text=True,
+    report = subprocess.run([build / ("eerecomp" + EXE), program, *(["--entries", listed] if listed.is_file() and listed.stat().st_size else []), "--out", stage],
+                            text=True, encoding="utf-8", errors="replace",
                             stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
-    (work / "translate.log").write_text(report.stdout)
+    (work / "translate.log").write_text(report.stdout, encoding="utf-8")
     print(report.stdout[-1500:])
     report.check_returncode()
     generated.mkdir(exist_ok=True)

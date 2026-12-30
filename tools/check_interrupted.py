@@ -78,6 +78,7 @@ def start(command, where=None, wait=0.0, limit=1800):
 
 
 def main():
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace")  # the test folder's name goes into the output
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("program", type=Path)
     p.add_argument("--disc", type=Path)
@@ -85,7 +86,7 @@ def main():
     p.add_argument("--skip", type=int, default=0, help="leave out this many of the first steps")
     a = p.parse_args()
     faults = []
-    with tempfile.TemporaryDirectory(prefix="closed [test] ", ignore_cleanup_errors=True) as temp:
+    with tempfile.TemporaryDirectory(prefix="closed [test] \u0141 \u0418 ", ignore_cleanup_errors=True) as temp:
         work, marker = Path(temp), Path(temp).name[-8:]
         image = a.disc.resolve() if a.disc else work / "made up.iso"
         if not a.disc:
