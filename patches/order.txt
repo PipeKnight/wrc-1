@@ -153,3 +153,4 @@ vu1-cleanup-test-madd.patch
 vu1-madd-no-choice.patch
 pad-pedal-range.patch
 frame-in-place.patch
+gpu-same-palette.patch

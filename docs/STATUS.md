@@ -56,6 +56,10 @@ From the unpacked Linux package and the European disc to a finished game, with a
 - **`vu1-madd-no-choice`** (30 December): the exact sums of `vu1-exact-madd` without VBLENDVPS. The same bits in 48 million sums and the same cycles, sound and 24 of 24 pictures in both drives. One MADD takes 8.0 instead of 12.9 ticks
   on a slow core, but the game does only 0.2 % less work a picture; by that it saves well below 1 % of the processor time, too little to measure on the busy server.
 - **`frame-in-place`** (30 December, from my port of WRC II Extreme): the tile lists of a picture are written where the card fetches them instead of being copied there.
+- **`gpu-same-palette`** (30 December): palette loads that bring what is there already are left out, 30 % of them in Monte Carlo and 37 % in Sweden, and palettes and textures are found with less work.
+  - **Nothing changes:** 28 of 28 pictures the same on the card in each drive. The software renderer does not use this code.
+  - **Gain** over `frame-in-place`, on the card at 1x, two slow cores, 700 pictures, three rounds in turn, median: processor time a picture 33.9 to 32.8 ms (Monte Carlo) and 31.3 to 30.0 ms (Sweden), instructions 1 and 3 % less; pictures a second
+    46.9 to 47.2 and 55.4 to 56.5, the slowest 1 % 24.1 to 26.1 and 29.3 to 32.0. Single rounds differ by more than the gain in pictures a second. Sweden is above the 50 it needs on average, Monte Carlo is not yet.
 - **The card against the software renderer** at 1x: in 24 pictures each, 650 clearly different pixels in Monte Carlo and 1,802 in Sweden, at most 206 in one picture. In the worst picture of each they are
   single dots, nearly all in the lettering of the advertising banners beside the road; nothing is missing. In both renderers a straight edge crosses the road at the start line of Sweden, where the tyre tracks do not
   meet. It stays behind when the car drives off, so it is probably a join in the game's own road; somebody who knows the game on a console should look.
