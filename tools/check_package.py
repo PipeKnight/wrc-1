@@ -102,7 +102,10 @@ def main():
         subprocess.run([work / ("build/ps2padtest" + desktop.EXE)], cwd=work, check=True, timeout=240, stdout=subprocess.DEVNULL,
                        env=dict(env, PS2_PAD_LIST=str(listed), PS2_PAD_LIST_PLATFORM="Windows"))
         subprocess.run([work / ("build/ps2padtest" + desktop.EXE)], cwd=work, check=True, timeout=120, stdout=subprocess.DEVNULL, env=dict(env, PS2_PAD_DPAD_STEERS="1"))
-        print("Package: controller tests passed for the classic, racing trigger and wheel layouts, for the d-pad that steers, and for the list of controllers")
+        for layout in ("classic", "racing-triggers"):  # the pressures of the triggers, spread over what the game answers to
+            subprocess.run([work / ("build/ps2padtest" + desktop.EXE)], cwd=work, check=True, timeout=120, stdout=subprocess.DEVNULL,
+                           env=dict(env, PS2_PAD_PROFILE=layout, PS2_PAD_PEDAL_RANGE=desktop.PEDALS))
+        print("Package: controller tests passed for the classic, racing trigger and wheel layouts, for the d-pad that steers, the range of the pedals, and for the list of controllers")
 
 
 if __name__ == "__main__":

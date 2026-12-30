@@ -70,7 +70,10 @@ European disc, Linux, software drawing, no window. From power-on with a blank ca
 - **Finish:** 4:22.48 by the game's clock, 21st place; a more cautious driver finished as well. No code was missing. The driver's own count (266.90 s) runs on for a few seconds behind the finish.
 - **Controls:** on a blank card the game steers with the d-pad ("controller setup 1"), takes the buttons as digital and keeps the pad in digital mode for that. This port changes two instructions of version 1.02
   (`game-patches/`), so new players start with the left stick ("controller setup 2") and analog buttons. Checked from a blank card. In the game itself the d-pad does not steer with setup 2; see above for what this port adds.
-  The stick has a dead zone of about 15 %, behind it the car turns the more, the further it is pushed. Not checked: how throttle and brake follow the pressure, and a saved game with other settings.
+  The stick has a dead zone of about 15 %, behind it the car turns the more, the further it is pushed. Not checked: a saved game with other settings.
+- **Throttle and brake** (30 December, measured by the Kaido Racer port with recorded input in Sweden, 21 pressures for each): both follow the pressure of their button evenly, pressure divided by 160. Below about 60 there is nothing,
+  at 60 at once 38 %, 128 gives 80 %, from 160 on all. So the racing layout spreads the triggers over 60 to 160 (`patches/pad-pedal-range.patch`); a light press can't give less than 38 %, that is the game's own. Not checked: a real
+  controller, other controller setups.
 - **Drawing packets** have to leave at the kick. WRC 3's setting `PS2_VU_DEFER_XGKICK=1` gave the ground and the car wrong textures: the game sends a shape twice, as two layers, and changes only the start of the packet
   between the two. Counted on the way to the stage and through it: 272 million packets, none unfinished at its kick. The backend already waits for one pair (`vu-kick-store.patch`).
 - **Vector programs:** compiled and interpreted, 12 of 12 pictures the same.

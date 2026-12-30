@@ -35,6 +35,9 @@ COMPILED = r"\] (\d+) new vector programs compiled "
 LIB = ".dll" if os.name == "nt" else ".dylib" if sys.platform == "darwin" else ".so"
 RUNNER = "build/ps2run" + EXE
 ENTRIES = ROOT / "tools/entries.txt"  # places that the translator does not find by itself, for the one program they were made from
+# Pressures between which the game goes from no reaction to full throttle, then the same for the brake (measured, docs/STATUS.md). The analog
+# triggers and pedals are spread over them, so that their whole travel counts.
+PEDALS = "60-160,60-160"
 PAD_LIST = ROOT / "third_party/gamecontrollerdb/gamecontrollerdb.txt"  # button layouts of controllers that SDL does not know
 
 
@@ -422,7 +425,7 @@ def play(args, slot, info, image, compiler):
     data = args.data_dir
     (data / "logs").mkdir(parents=True, exist_ok=True)
     env = environment(slot, compiler, args.api)
-    env.update(PS2_KEYS=str(data / "keys.ini"), PS2_PAD_PROFILE=args.controls, PS2_PAD_LIST=str(PAD_LIST),
+    env.update(PS2_KEYS=str(data / "keys.ini"), PS2_PAD_PROFILE=args.controls, PS2_PAD_PEDAL_RANGE=PEDALS, PS2_PAD_LIST=str(PAD_LIST),
                PS2_PAD_DPAD_STEERS="1")  # the game lets only the stick or only the d-pad steer; its menus do not read the stick
     if args.size:
         env["PS2_WINDOW_SIZE"] = args.size
