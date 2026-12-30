@@ -55,6 +55,7 @@ From the unpacked Linux package and the European disc to a finished game, with a
     `vu1-processor-cleanup`.
 - **`vu1-madd-no-choice`** (30 December): the exact sums of `vu1-exact-madd` without VBLENDVPS. The same bits in 48 million sums and the same cycles, sound and 24 of 24 pictures in both drives. One MADD takes 8.0 instead of 12.9 ticks
   on a slow core, but the game does only 0.2 % less work a picture; by that it saves well below 1 % of the processor time, too little to measure on the busy server.
+- **`frame-in-place`** (30 December, from my port of WRC II Extreme): the tile lists of a picture are written where the card fetches them instead of being copied there.
 - **The card against the software renderer** at 1x: in 24 pictures each, 650 clearly different pixels in Monte Carlo and 1,802 in Sweden, at most 206 in one picture. In the worst picture of each they are
   single dots, nearly all in the lettering of the advertising banners beside the road; nothing is missing. In both renderers a straight edge crosses the road at the start line of Sweden, where the tyre tracks do not
   meet. It stays behind when the car drives off, so it is probably a join in the game's own road; somebody who knows the game on a console should look.
