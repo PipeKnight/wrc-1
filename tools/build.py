@@ -15,6 +15,7 @@ import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))  # the portable Python does not add it
 import backend
+from game import LATE_SUN
 
 ROOT = Path(__file__).resolve().parents[1]
 EXE = ".exe" if os.name == "nt" else ""
@@ -119,7 +120,11 @@ def main():
         program.write_bytes(change(original, words))
         print(f"{len(words)} small changes for this version", flush=True)
     listed = game / "entries.txt"
-    report = subprocess.run([build / ("eerecomp" + EXE), program, *(["--entries", listed] if listed.is_file() and listed.stat().st_size else []), "--out", stage],
+    sun = LATE_SUN.get(hashlib.sha256(original).hexdigest())  # desktop.py gives the runner the same setting
+    called = game / "probes.txt"
+    called.write_text("".join(f"{at}\n" for at in sun.split(",")[1:2] + sun.split(",")[3:]) if sun else "", encoding="ascii")
+    report = subprocess.run([build / ("eerecomp" + EXE), program, *(["--entries", listed] if listed.is_file() and listed.stat().st_size else []),
+                             *(["--probes", called] if sun else []), "--out", stage],
                             text=True, encoding="utf-8", errors="replace",
                             stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
     (work / "translate.log").write_text(report.stdout, encoding="utf-8")

@@ -60,6 +60,13 @@ From the unpacked Linux package and the European disc to a finished game, with a
   - **Nothing changes:** 28 of 28 pictures the same on the card in each drive. The software renderer does not use this code.
   - **Gain** over `frame-in-place`, on the card at 1x, two slow cores, 700 pictures, three rounds in turn, median: processor time a picture 33.9 to 32.8 ms (Monte Carlo) and 31.3 to 30.0 ms (Sweden), instructions 1 and 3 % less; pictures a second
     46.9 to 47.2 and 55.4 to 56.5, the slowest 1 % 24.1 to 26.1 and 29.3 to 32.0. Single rounds differ by more than the gain in pictures a second. Sweden is above the 50 it needs on average, Monte Carlo is not yet.
+- **The sun** (30 December, found and repaired with my port of WRC II Extreme, `late-depth`, `late-depth-places`, `late-sun`): while the sun may be in view the game reads 32 depth values back at the end of every picture and waits
+  for the card. That is at the end of both recorded drives: 722 pictures in Monte Carlo, 267 in Sweden. Now the read returns at once, and the answer is in its place before the game uses it in its next picture. Only the program that the
+  addresses were found in does this (`LATE_SUN` in `tools/game.py`); any other version waits. `PS2_LATE_DEPTH=0` waits as well.
+  - **Nothing changes:** 130 pictures from just before the sun in both drives, drawn by the processor: the same cycles, sound and pictures, and in memory only the last answer, still on its way. On the card 27 of 27 and 26 of 26 pictures the
+    same. A control whose answer comes one picture too late goes wrong in both drives, so a wrong answer would be noticed. No other place was seen reading the answer in these scenes.
+  - **Gain** on the card at 1x, two slow cores, pictures with the sun: 32.0 to 35.9 pictures a second in Monte Carlo (three rounds in turn, median) and 35.0 to about 44 in Sweden (three rounds against two). The processor time stays about the same;
+    what goes is the waiting. These stretches are still below the 50 they need.
 - **The card against the software renderer** at 1x: in 24 pictures each, 650 clearly different pixels in Monte Carlo and 1,802 in Sweden, at most 206 in one picture. In the worst picture of each they are
   single dots, nearly all in the lettering of the advertising banners beside the road; nothing is missing. In both renderers a straight edge crosses the road at the start line of Sweden, where the tyre tracks do not
   meet. It stays behind when the car drives off, so it is probably a join in the game's own road; somebody who knows the game on a console should look.

@@ -199,6 +199,17 @@ class Program(unittest.TestCase):
                 (slot / "game/entries.txt").write_text(text)
                 self.assertEqual(desktop.environment(slot, "clang++")["PS2_EE_LIVE"], live)
 
+    def test_only_the_known_program_gets_the_sun_later(self):
+        self.assertLessEqual(set(game.LATE_SUN), set(game.PROGRAMS))
+        with tempfile.TemporaryDirectory() as temp:
+            slot = Path(temp)
+            (slot / "game").mkdir()
+            program = slot / "game/SCES_501.39"
+            program.write_bytes(b"\x7fELF" + bytes(100))
+            self.assertNotIn("PS2_LATE_SUN", desktop.environment(slot, "clang++"))
+            with mock.patch.object(desktop, "LATE_SUN", {hashlib.sha256(program.read_bytes()).hexdigest(): "1,2,3,4"}):
+                self.assertEqual(desktop.environment(slot, "clang++")["PS2_LATE_SUN"], "1,2,3,4")
+
     def test_small_changes_go_into_their_own_version_only(self):
         header = bytearray(84)
         struct.pack_into("<I", header, 28, 52)

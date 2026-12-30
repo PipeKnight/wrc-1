@@ -16,6 +16,10 @@ OTHERS = {
 NEEDED = "WRC/IRX/EVO_OPT4.IRX"
 # SHA-256 of each boot program that this port was tested with -> its version
 PROGRAMS = {"7e497087328ab6d66b63c1a548c1c56932715ef94651fe57273bcf9fcc1955b1": "1.02 (SCES-50139)"}
+# Where a program asks whether the sun is hidden, by the SHA-256 of the program: the row's place, the instruction that stores the answer, the way from
+# there to the x that was asked about, and the places that use an answer (PS2_LATE_SUN, patches/late-sun.patch). The answer may then come from the
+# graphics card after the picture. tools/build.py translates calls into the same places. Any other version waits for the card as on the console.
+LATE_SUN = {"7e497087328ab6d66b63c1a548c1c56932715ef94651fe57273bcf9fcc1955b1": "70000230,161A34,-8,109F74"}
 # SHA-1 of published whole images -> what they are. Only named in the log: an image with another sum is accepted all the same.
 IMAGES = {
     "0bb3d41737bc5465241eb7bb23b5170034c3766f": "SCES-50139 version 1.02, Europe, 2727444480 bytes (redump.org/disc/4607)",

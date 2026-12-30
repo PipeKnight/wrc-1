@@ -23,7 +23,7 @@ again for the European disc in either case. After reading it I found no reason f
 | Kicks before the packet is whole, the wait for P that lets a division finish, flags read exactly four pairs later | `NOTES.md`, `vu.c`, `vu_core.h` | finding: test cases for my runtime. Counted on 29 December 2026: no kick before the packet is whole in the first stage ([STATUS](STATUS.md)) |
 | Sum of the voices passes full scale at the start of a stage | `NOTES.md`, `spu2.c` | finding: my runtime already multiplies in 64 bits (`sound-headroom`); to be heard once |
 | A movie's sound ring needs an interrupt for each half; a voice clip larger than the free IOP memory must be refused, not fatal; a missing folder on the card answers -4 | `NOTES.md` | finding: things to check when the menus run |
-| Row of the depth buffer read back for the sun's flare | `rowcache.c`, `main.c` | finding: count it with `late-depth.patch` of my Enthusia port, which is written for this |
+| Row of the depth buffer read back for the sun's flare | `rowcache.c`, `main.c` | finding, used: the hint led to the read (at 160B10 in SCES_501.39); `late-sun.patch` keeps the game's own answer instead of one from a neighbouring row |
 | 16:9 is the game's own option; the camera takes 4/3 or 16/9 | `docs/widescreen-plan.md`, `main.c` | finding: a third form for `game-format.patch`, searched by code, not by address |
 | Eighteen program images of the second vector unit, their start addresses | `vu_recipe.json` | finding: a list to compare with, American edition only |
 

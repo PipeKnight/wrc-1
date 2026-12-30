@@ -24,7 +24,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))  # an isolated Python d
 import backend
 from build import EXE, ROOT
 import disc as discs
-from game import DATA, EDITIONS, NAME, TITLE
+from game import DATA, EDITIONS, LATE_SUN, NAME, TITLE
 import linux_tools
 import together
 import vectors
@@ -172,6 +172,8 @@ def environment(slot, compiler, api="auto"):
     listed = slot / "game/entries.txt"
     if listed.is_file() and not listed.stat().st_size:  # another version of the disc, see entries()
         env.update(PS2_EE_LIVE=str(slot / "ee"), PS2_EE_LIVE_QUICK="off", PS2_EE_LIVE_REPEATED_INTERPRET="1")
+    if sun := next((LATE_SUN[sum] for file in sorted((slot / "game").glob("S*_*.*")) if (sum := hashlib.sha256(file.read_bytes()).hexdigest()) in LATE_SUN), None):
+        env["PS2_LATE_SUN"] = sun
     if api == "software":
         env["PS2_GS"] = "cpu"
     elif api != "auto":
