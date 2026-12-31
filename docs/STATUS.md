@@ -15,6 +15,9 @@ European disc, Linux, software drawing, no window, test driver with the left sti
 - **D-pad:** the menus do not read the stick. So with this port left and right on the d-pad push the resting stick as well
   (`patches/pad-dpad-steers.patch`), and both steer with "controller setup 2". The game's own setting stays as it is. Checked: six cases with a virtual controller, the 200 controller checks without the setting, and in the game that
   d-pad and stick together count once in a menu. Not checked: a person driving with the d-pad.
+- **Rain and night** (31 December): Spain SS4 St. Julia-Arbucies in rain and Sweden SS5 Mangen at night, time trial, 27 seconds each, the test driver at the wheel, software drawing: rain, headlights and the lit road are there. With only the programs that
+  `tools/vectors.py` had found, one start was missing in both stages (0408, a program behind a stop and empty pairs, in two modules); it was interpreted until the late compiler had it. Now the tool finds both, and in the same two
+  drives no program was interpreted or compiled late, also with the runner and the 224 programs of the port's own setup (before: 222). The other rallies were not driven for this.
 - **Keyboard** (31 December): the keys W and S did nothing in a race, because they pushed the right stick, and with "controller setup 2" the game takes no pedal from it. In 450 pictures from the start line of Sweden the car
   drove 161 units with Cross and stayed where it stood with what W or S sent, as without any key. Now they press Cross and Square as well (`patches/key-pedals.patch`). Throttle and brake have lines of their own in F1, so
   another key for the throttle leaves Enter as the key that chooses in the menus. W chooses there too, because the game has one button for both. On a controller, moving Cross in F1 moves both; with the racing layout the right
