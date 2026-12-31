@@ -18,6 +18,16 @@ European disc, Linux, software drawing, no window, test driver with the left sti
 - **Rain and night** (31 December): Spain SS4 St. Julia-Arbucies in rain and Sweden SS5 Mangen at night, time trial, 27 seconds each, the test driver at the wheel, software drawing: rain, headlights and the lit road are there. With only the programs that
   `tools/vectors.py` had found, one start was missing in both stages (0408, a program behind a stop and empty pairs, in two modules); it was interpreted until the late compiler had it. Now the tool finds both, and in the same two
   drives no program was interpreted or compiled late, also with the runner and the 224 programs of the port's own setup (before: 222). The other rallies were not driven for this.
+- **Speed of these stages** (31 December) on the card at 1x, two slow cores, 700 pictures while driving, three rounds, median; the server was busy with other work, so single rounds differ by up to a quarter:
+
+  | | pictures a second | the slowest 1 % | processor time a picture |
+  | --- | --- | --- | --- |
+  | Monte Carlo SS1 | 52.2 | 28.7 | 30.0 ms |
+  | Spain SS4, rain | 60.8 | 34.5 | 25.4 ms |
+  | Sweden SS5, night | 69.5 | 35.0 | 25.0 ms |
+
+  Rain and night cost less than Monte Carlo. A picture may take 20 ms. In the last round 36 % of the pictures in Monte Carlo, 13 % in Spain and 27 % in Sweden took longer; with two pictures in hand the screen would have waited
+  358, 27 and 213 ms in 12.8 seconds. So Monte Carlo is above 50 on average now, but not in its hardest seconds.
 - **Keyboard** (31 December): the keys W and S did nothing in a race, because they pushed the right stick, and with "controller setup 2" the game takes no pedal from it. In 450 pictures from the start line of Sweden the car
   drove 161 units with Cross and stayed where it stood with what W or S sent, as without any key. Now they press Cross and Square as well (`patches/key-pedals.patch`). Throttle and brake have lines of their own in F1, so
   another key for the throttle leaves Enter as the key that chooses in the menus. W chooses there too, because the game has one button for both. On a controller, moving Cross in F1 moves both; with the racing layout the right

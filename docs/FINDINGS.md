@@ -1,7 +1,7 @@
 # What others found out, and what this port takes from it
 
 Read on 28 December 2026: [ADHD-TISM/WRC-Recomp](https://github.com/ADHD-TISM/WRC-Recomp) at `6648824d58debf8b5a70ec98aee84c9cca651d05` (26 December 2026), MIT: its notes, the parts named
-below and its tools. I read the source and ran nothing. It is a recompilation of this game for Windows, for `SLUS-20419` only, with a translator and a runtime of its own in C.
+below and its tools. Read again on 31 December 2026 at `d5f953a` (30 December 2026, still MIT); what is new stands under "The changes up to d5f953a". I read the source and ran nothing. It is a recompilation of this game for Windows, for `SLUS-20419` only, with a translator and a runtime of its own in C.
 What other sources say about the sister games stands in `docs/FINDINGS.md` of my WRC II Extreme port.
 
 ## Which base
@@ -26,6 +26,17 @@ again for the European disc in either case. After reading it I found no reason f
 | Row of the depth buffer read back for the sun's flare | `rowcache.c`, `main.c` | finding, used: the hint led to the read (at 160B10 in SCES_501.39); `late-sun.patch` keeps the game's own answer instead of one from a neighbouring row |
 | 16:9 is the game's own option; the camera takes 4/3 or 16/9 | `docs/widescreen-plan.md`, `main.c` | finding: a third form for `game-format.patch`, searched by code, not by address |
 | Eighteen program images of the second vector unit, their start addresses | `vu_recipe.json` | finding: a list to compare with, American edition only |
+
+## The changes up to d5f953a
+
+| What | Here |
+| --- | --- |
+| Vector unit 1 has starts that only rain (0748) and night (0010, 0400) use; interpreted, a night picture took 22 to 24 ms there | **finding, used.** `tools/vectors.py` offered all three for the European disc already. Driving one rain and one night stage showed another one that it missed, 0408 in two modules; repaired, see [STATUS](STATUS.md) |
+| Which stages these are: Spain 4 in rain; Sweden 5, Italy 5, France 5, Great Britain 4 and 5 at night | finding, for tests. On the European disc I looked at Spain 4 and Sweden 5 |
+| Throttle and "select" in the menus are both Cross; the throttle has a binding of its own (hooks at two American addresses). In controller setups 1 and 2 no pedal is on the right stick | finding, used without the hooks. It led to a fault here: the keys W and S pushed only the right stick and did nothing. `patches/key-pedals.patch` gives throttle and brake keys of their own |
+| Vulkan: freed pictures are used again instead of making new memory, 11.3 to 3.6 ms a picture at 2x on its author's PC | not taken. My renderer paints into buffers and has no picture targets that come and go; only a debug check makes textures. Read in the source, buffers were not counted |
+| The sound fades in and out when the menu opens, and when it runs dry | not looked at yet: whether opening F1 here can be heard as a pop |
+| New menu with mouse, window mode "borderless", straight start from the launcher | not taken, my menu and window exist |
 
 ## The archive
 
