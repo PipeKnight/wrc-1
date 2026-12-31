@@ -1,0 +1,91 @@
+Throttle and brake on the keyboard for a game that takes them from Cross and Square alone (PS2_KEY_PEDALS=1)
+
+By PipeKnight, after the driving keys of my Racing Battle port. The two keys keep lines of their own, so moving the throttle does not move the
+key that chooses in the menus; that separation is an idea of WRC-Recomp by ADHD-TISM (MIT), no code of it. No game code is in this patch.
+
+diff --git a/host/keymap.cpp b/host/keymap.cpp
+index e9b5230..b8c9cd4 100644
+--- a/host/keymap.cpp
++++ b/host/keymap.cpp
+@@ -203,15 +203,16 @@ Config old_defaults() {
+     return c;
+ }
+ 
+-// The driving layout: the arrow keys and W A S D drive in a race and move through the menus. The game also takes the throttle and the brake
+-// from the right stick, which does nothing in its menus, and it steers with the D-pad. So one key can work both. Esc is Start (pause) and
+-// Triangle (back in the menus).
++// The driving layout: W and S are the throttle and the brake, A and D or the left and right arrow keys steer (with the D-pad, so they work in
++// the menus, too). W and S stand in the lines of the right stick; with PS2_KEY_PEDALS=1 they also press Cross and Square, for a game that
++// takes no pedal from that stick. There Cross chooses in the menus as well, so the up arrow stays a menu key and does not drive.
++// Esc is Start (pause) and Triangle (back in the menus).
+ Config defaults() {
+     Config c;
+     const auto set = [&](Action a, std::vector<int> inputs) { c.inputs[a] = std::move(inputs); };
+-    set(DpadUp, {SDL_SCANCODE_UP, SDL_SCANCODE_W}), set(DpadDown, {SDL_SCANCODE_DOWN, SDL_SCANCODE_S});
++    set(DpadUp, {SDL_SCANCODE_UP}), set(DpadDown, {SDL_SCANCODE_DOWN});
+     set(DpadLeft, {SDL_SCANCODE_LEFT, SDL_SCANCODE_A}), set(DpadRight, {SDL_SCANCODE_RIGHT, SDL_SCANCODE_D});
+-    set(RightUp, {SDL_SCANCODE_UP, SDL_SCANCODE_W}), set(RightDown, {SDL_SCANCODE_DOWN, SDL_SCANCODE_S});
++    set(RightUp, {SDL_SCANCODE_W}), set(RightDown, {SDL_SCANCODE_S});
+     set(Cross, {SDL_SCANCODE_RETURN, SDL_SCANCODE_KP_ENTER});
+     set(Circle, {SDL_SCANCODE_SPACE});
+     set(Square, {SDL_SCANCODE_LCTRL});
+diff --git a/host/pad_test.cpp b/host/pad_test.cpp
+index d53b0ad..aed2640 100644
+--- a/host/pad_test.cpp
++++ b/host/pad_test.cpp
+@@ -615,10 +615,14 @@ void test_key_layout() {
+     Config c = defaults();
+     std::vector<int> changed;
+     std::string message;
+-    assign_input(c, Triangle, SDL_SCANCODE_W, changed, message);
+-    check(c.inputs[Triangle] == std::vector<int>{SDL_SCANCODE_W} && c.inputs[DpadUp] == std::vector<int>{SDL_SCANCODE_UP} && c.inputs[RightUp] == std::vector<int>{SDL_SCANCODE_UP},
++    assign_input(c, L3, SDL_SCANCODE_ESCAPE, changed, message);
++    check(c.inputs[L3] == std::vector<int>{SDL_SCANCODE_ESCAPE} && c.inputs[Start] == std::vector<int>{SDL_SCANCODE_P} &&
++              std::find(c.inputs[Triangle].begin(), c.inputs[Triangle].end(), SDL_SCANCODE_ESCAPE) == c.inputs[Triangle].end(),
+           "a key taken from two buttons goes, and nothing odd comes in its place");
+     c = defaults();
++    assign_input(c, RightUp, SDL_SCANCODE_F, changed, message);
++    check(c.inputs[RightUp] == std::vector<int>{SDL_SCANCODE_F} && c.inputs[Cross] == defaults().inputs[Cross], "another key for the throttle leaves the key that chooses");
++    c = defaults();
+     assign_input(c, L1, SDL_SCANCODE_E, changed, message);
+     check(c.inputs[L1] == std::vector<int>{SDL_SCANCODE_E} && c.inputs[R1] == std::vector<int>{SDL_SCANCODE_Q}, "two buttons still swap their keys");
+ 
+@@ -630,12 +634,16 @@ void test_key_layout() {
+         poll_state(0);
+         return state;
+     };
+-    for (const SDL_Scancode k : {SDL_SCANCODE_UP, SDL_SCANCODE_W}) {
+-        const auto s = held(k);
+-        check(buttons(s) == 1u << 4 && s[6] == 0, "up: D-pad up and the throttle");
+-    }
+-    const auto down = held(SDL_SCANCODE_DOWN), left = held(SDL_SCANCODE_A), escape = held(SDL_SCANCODE_ESCAPE);
+-    check(buttons(down) == 1u << 6 && down[6] == 255, "down: D-pad down and the brake");
++    // [15] and [16]: pressure of Cross and Square
++    const bool pedals = ps2::os::env("PS2_KEY_PEDALS") == "1";
++    const auto gas = held(SDL_SCANCODE_W), brake = held(SDL_SCANCODE_S), up = held(SDL_SCANCODE_UP), down = held(SDL_SCANCODE_DOWN), left = held(SDL_SCANCODE_A);
++    const auto enter = held(SDL_SCANCODE_RETURN), escape = held(SDL_SCANCODE_ESCAPE);
++    std::printf("keys as pedals: %s\n", pedals ? "on" : "off");
++    check(gas[6] == 0 && buttons(gas) == (pedals ? 1u << 14 : 0u) && (!pedals || gas[15] == 255), "W: the throttle, fully pressed");
++    check(brake[6] == 255 && buttons(brake) == (pedals ? 1u << 15 : 0u) && (!pedals || brake[16] == 255), "S: the brake, fully pressed");
++    check(buttons(up) == 1u << 4 && up[6] == 128, "up: only the D-pad, so it chooses nothing in a menu");
++    check(buttons(down) == 1u << 6 && down[6] == 128, "down: only the D-pad");
++    check(buttons(enter) == 1u << 14 && enter[6] == 128, "Enter: Cross");
+     check(buttons(left) == 1u << 7 && left[7] == 128, "left: the D-pad steers");
+     check(buttons(escape) == ((1u << 3) | (1u << 12)), "Esc: Start and Triangle");
+ }
+diff --git a/host/window.cpp b/host/window.cpp
+index b5c8879..77ea001 100644
+--- a/host/window.cpp
++++ b/host/window.cpp
+@@ -906,6 +906,11 @@ void read_keyboard(std::uint16_t &pressed, std::uint8_t &lx, std::uint8_t &ly, s
+     for (const auto &b : kButtons)
+         if (any(b.action)) pressed |= b.mask;
+     if (any(keymap::Rage)) pressed |= kL3 | kR3;
++    // PS2_KEY_PEDALS=1: the keys of the right stick's up and down also press Cross and Square, for a game that takes the throttle and the brake
++    // from these buttons alone. So the throttle has a key of its own, and moving it leaves the key that chooses in the menus where it is.
++    static const bool key_pedals = ps2::os::env("PS2_KEY_PEDALS") == "1";
++    if (key_pedals && any(keymap::RightUp)) pressed |= kCross;
++    if (key_pedals && any(keymap::RightDown)) pressed |= kSquare;
+     // two opposite keys together cancel each other
+     const int ldx = (any(keymap::LeftRight) ? 1 : 0) - (any(keymap::LeftLeft) ? 1 : 0);
+     const int ldy = (any(keymap::LeftDown) ? 1 : 0) - (any(keymap::LeftUp) ? 1 : 0);

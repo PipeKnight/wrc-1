@@ -40,6 +40,10 @@ The game itself starts with the d-pad for steering and digital buttons. With the
 ([game-patches](game-patches)). Everything can be changed in the game under options, control: "controller setup 1" is the d-pad, "controller setup 2" the left stick.
 With setup 2 this port lets left and right on the d-pad steer as well.
 
+On the keyboard W is the throttle, S the brake, A and D or the left and right arrow keys steer, Space is the handbrake and Esc pauses. In the menus the arrow keys move, Enter chooses
+and Esc goes back; W chooses there too, because throttle and choice are the same button of the game. F1 shows and changes all keys. The throttle has a line of its own there, so another
+key for it leaves Enter as it is.
+
 ## Documents
 
 - [What has to be found again](docs/FIND-AGAIN.md) for this game, and in what order
