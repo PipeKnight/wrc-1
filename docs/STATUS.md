@@ -39,6 +39,12 @@ European disc, Linux, software drawing, no window, test driver with the left sti
   | Sweden, sun may be in view | 41.7 | 32.5 ms | 79 % |
 
   Without `late-sun` the last two reach 33.2 and 35.8. So the stretches with the sun are what is still too slow. Not checked: a real screen, and what the window's textures held.
+- **The sun's answer comes out of turn** (31 December, `late-answer`). The wait that was left was not the card's: the values had left the game's picture 4 ms after the read, the game asked for them after 15 ms, and its request had its turn
+  after 24, behind everything drawn since. Now the drawing thread answers between two messages.
+  - **Nothing changes:** 60 pictures of each drive, drawn by the processor: the same cycles, sound and 41 of 41 pictures, and in memory only the last answer, still on its way. On the card 11 of 11 pictures the same in each drive.
+  - **Gain** with the sun, measured the new way, three rounds in turn, median, on a busier server than in the table: 34.2 to 36.7 pictures a second in Monte Carlo and 38.8 to 46.3 in Sweden; pictures over 20 ms 100 to 89 % and 97 to 62 %. In one of
+    the six pairs the old way was a little faster. These stretches are still below 50.
+  - Handing the card finished parts of a picture earlier brought no clear gain and was left out.
 - **Keyboard** (31 December): the keys W and S did nothing in a race, because they pushed the right stick, and with "controller setup 2" the game takes no pedal from it. In 450 pictures from the start line of Sweden the car
   drove 161 units with Cross and stayed where it stood with what W or S sent, as without any key. Now they press Cross and Square as well (`patches/key-pedals.patch`). Throttle and brake have lines of their own in F1, so
   another key for the throttle leaves Enter as the key that chooses in the menus. W chooses there too, because the game has one button for both. On a controller, moving Cross in F1 moves both; with the racing layout the right
