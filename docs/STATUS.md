@@ -28,6 +28,17 @@ European disc, Linux, software drawing, no window, test driver with the left sti
 
   Rain and night cost less than Monte Carlo. A picture may take 20 ms. In the last round 36 % of the pictures in Monte Carlo, 13 % in Spain and 27 % in Sweden took longer; with two pictures in hand the screen would have waited
   358, 27 and 213 ms in 12.8 seconds. So Monte Carlo is above 50 on average now, but not in its hardest seconds.
+- **Speed the way players see it** (31 December). The figures in the tables of this file come from runs that copied every picture back from the card, which players' runs do not do. Now the picture goes straight into a window's texture,
+  only without a screen. Card, 1x, two slow cores, three rounds in turn, median; the server was busy:
+
+  | | pictures a second | processor time a picture | pictures over 20 ms |
+  | --- | --- | --- | --- |
+  | Monte Carlo SS1 | 59.4 | 27.6 ms | 19 % (last round) |
+  | Sweden SS1 | 58.6 | 27.7 ms | 21 % (last round) |
+  | Monte Carlo, sun may be in view | 40.1 | 34.2 ms | 91 % |
+  | Sweden, sun may be in view | 41.7 | 32.5 ms | 79 % |
+
+  Without `late-sun` the last two reach 33.2 and 35.8. So the stretches with the sun are what is still too slow. Not checked: a real screen, and what the window's textures held.
 - **Keyboard** (31 December): the keys W and S did nothing in a race, because they pushed the right stick, and with "controller setup 2" the game takes no pedal from it. In 450 pictures from the start line of Sweden the car
   drove 161 units with Cross and stayed where it stood with what W or S sent, as without any key. Now they press Cross and Square as well (`patches/key-pedals.patch`). Throttle and brake have lines of their own in F1, so
   another key for the throttle leaves Enter as the key that chooses in the menus. W chooses there too, because the game has one button for both. On a controller, moving Cross in F1 moves both; with the racing layout the right
