@@ -91,10 +91,11 @@ def main():
             print(f"Package: {name}: exit {code}", *(seen if extra else [line for line in seen if "adapter" in line or " on " in line or "software renderer" in line]), sep="\n  ")
             if not extra and (code or "[peek] 00101000: 00005AA5" not in text):
                 raise SystemExit(f"{name}: exit {code}\n{text[-4000:]}")
-        tests = ("ps2uploadtest", "ps2startsdltest", "ps2frameclocktest", "ps2vusumtest", "ps2formattest", "ps2vuroundtest", "ps2vucleanuptest", "ps2vifquicktest", "ps2vifunpacktest", "ps2iopheldtest", "ps2decodecachetest", "ps2reciprocaltest")
+        tests = ("ps2uploadtest", "ps2startsdltest", "ps2frameclocktest", "ps2vusumtest", "ps2formattest", "ps2vuroundtest", "ps2vucleanuptest", "ps2vifquicktest", "ps2vifunpacktest", "ps2iopheldtest", "ps2decodecachetest", "ps2reciprocaltest", "ps2discbesidetest")
         subprocess.run(["cmake", "--build", work / "build", "-j", str(args.jobs), "--target", "ps2padtest", "ps2latesuntest", *tests], check=True)
         for test in tests:
             subprocess.run([work / ("build/" + test + desktop.EXE)], cwd=work, check=True, timeout=900)  # ps2vucleanuptest tries every number
+        subprocess.run([work / ("build/ps2discbesidetest" + desktop.EXE), "late"], cwd=work, check=True, timeout=900)  # as on a busy computer
         plain = {k: v for k, v in os.environ.items() if k != "DISPLAY" and not k.startswith("PS2_")}
         # Does the sun test get the right answer when it comes late? Once drawn by the processor, once by whatever graphics device there is.
         for kind, drawn, late in (("processor", {"PS2_GS": "soft"}, ""), ("processor", {"PS2_GS": "soft"}, "test"), ("card", {"PS2_GPU_SOFTWARE_ADAPTER": "1"}, ""), ("card", {"PS2_GPU_SOFTWARE_ADAPTER": "1"}, "test")):
