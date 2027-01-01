@@ -45,6 +45,11 @@ European disc, Linux, software drawing, no window, test driver with the left sti
   - **Gain** with the sun, measured the new way, three rounds in turn, median, on a busier server than in the table: 34.2 to 36.7 pictures a second in Monte Carlo and 38.8 to 46.3 in Sweden; pictures over 20 ms 100 to 89 % and 97 to 62 %. In one of
     the six pairs the old way was a little faster. These stretches are still below 50.
   - Handing the card finished parts of a picture earlier brought no clear gain and was left out.
+  - Sending the depth copy with the picture's own submit (1 January, branch `late-copy-in-submit`): 44 of 44 pictures the same at 1x and 2x, but only 0.5 and 0.3 % fewer instructions in five rounds and no more pictures a second. Left out.
+- **No dark shapes on the road** (1 January, `reciprocal-as-divide` from my port of WRC: Rally Evolved). There a bright layer fell behind the road for single pictures, because two instructions of the vector unit gave different reciprocals. This game uses
+  them too. Every picture of 900 from the start of Monte Carlo, 440 of Sweden and 900 of Spain SS4 in rain, on the card at 1x, before and after the change: the same cycles and sound, and the same moments with a short dark spot (10, 4 and 89).
+  The seven strongest I looked at are exhaust flames that flicker, and lights, people and banners beside the road; none is a shape on the road. Of the pictures kept around such moments most differ, by at most 120 clearly different pixels.
+  So the change is there to be safe, not because the fault was seen here. Not looked at: the other moments in the rain, other stages.
 - **Keyboard** (31 December): the keys W and S did nothing in a race, because they pushed the right stick, and with "controller setup 2" the game takes no pedal from it. In 450 pictures from the start line of Sweden the car
   drove 161 units with Cross and stayed where it stood with what W or S sent, as without any key. Now they press Cross and Square as well (`patches/key-pedals.patch`). Throttle and brake have lines of their own in F1, so
   another key for the throttle leaves Enter as the key that chooses in the menus. W chooses there too, because the game has one button for both. On a controller, moving Cross in F1 moves both; with the racing layout the right
