@@ -1,10 +1,12 @@
 // The Windows entry point: unpacks the support files, installs the pinned build tools on first use and starts tools/desktop.py.
-// Adapted from my Tourist Trophy port. StartWindow.cs asks for the disc image and the settings when the program is started without options.
+// Adapted from my Tourist Trophy port. GameFolder.cs decides where the files go when nobody says it with --data-dir. StartWindow.cs asks for the disc
+// image and the settings when the program is started without options.
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
 using System.IO.Compression;
+using System.IO.Pipes;
 using System.Reflection;
 using System.Runtime.InteropServices;
 using System.Security.Cryptography;
@@ -24,16 +26,16 @@ using System.Windows.Forms;
 [assembly: AssemblyInformationalVersion("@VERSION@")]
 
 class Launcher {
-    const string Title = "WRC: World Rally Championship Recomp";
-
-    [DllImport("kernel32.dll", CharSet = CharSet.Unicode)]
-    static extern uint GetShortPathName(string path, StringBuilder result, uint size);
+    const string Title = "WRC: World Rally Championship Recomp", Files = "WRC1Recomp";
 
     [DllImport("kernel32.dll")]
     static extern uint GetConsoleProcessList(uint[] list, uint size);
 
     [DllImport("kernel32.dll")]
     static extern bool FreeConsole();
+
+    [DllImport("kernel32.dll")]
+    static extern bool SetStdHandle(int which, IntPtr handle);
 
     [DllImport("kernel32.dll", CharSet = CharSet.Unicode)]
     static extern IntPtr CreateJobObject(IntPtr security, string name);
@@ -57,6 +59,15 @@ class Launcher {
         together = CreateJobObject(IntPtr.Zero, null);
         if (together == IntPtr.Zero || !EndTogether(true) || !AssignProcessToJobObject(together, Process.GetCurrentProcess().Handle))
             Console.Error.WriteLine("The parts of the setup are not tied together");
+    }
+
+    static AnonymousPipeServerStream input;  // stays open as long as this program runs
+
+    // Once FreeConsole has closed the console, the number of its input means nothing, and whoever started this program can leave such a number too.
+    // Python then fails with "[WinError 50] The request is not supported". No program behind this one reads its input, so all get an empty one.
+    static void EmptyInput() {
+        input = new AnonymousPipeServerStream(PipeDirection.Out, HandleInheritability.Inheritable);
+        if (SetStdHandle(-10, input.ClientSafePipeHandle.DangerousGetHandle())) input.SafePipeHandle.Close();
     }
 
     static string serial;  // of the accepted disc, set by WrongDisc
@@ -100,24 +111,19 @@ class Launcher {
         return "This file is not a PlayStation 2 disc image (.iso).";
     }
 
-    // CMake reads its own folder as a pattern, so square brackets in the path break it.
+    // CMake reads its own folder as a pattern, so with square brackets in the path it does not find its list of compilers. The short name of the folder
+    // does not help under Wine, where CMake gets the long one again. A copy, without the manual, does.
     static string CMakeBin(string portable, string tmp) {
-        string root = Path.Combine(portable, "cmake");
+        string root = Path.Combine(portable, "cmake"), copy = Path.Combine(tmp, "cmake");
         if (root.Contains("[")) {
-            var alias = new StringBuilder(32768);
-            uint length = GetShortPathName(root, alias, (uint)alias.Capacity);
-            if (length > 0 && length < alias.Capacity && !alias.ToString().Contains("[")) {
-                root = alias.ToString();
-            } else {
-                string copy = Path.Combine(tmp, "cmake");
-                if (copy.Contains("[")) throw new IOException("CMake needs a TEMP folder without square brackets.");
-                foreach (string file in Directory.EnumerateFiles(root, "*", SearchOption.AllDirectories)) {
-                    string target = Path.Combine(copy, file.Substring(root.Length + 1));
-                    Directory.CreateDirectory(Path.GetDirectoryName(target));
-                    File.Copy(file, target);
-                }
-                root = copy;
+            if (copy.Contains("[")) throw new IOException("CMake needs a temporary folder without square brackets.");
+            foreach (string file in Directory.EnumerateFiles(root, "*", SearchOption.AllDirectories)) {
+                string name = file.Substring(root.Length + 1), target = Path.Combine(copy, name);
+                if (Regex.IsMatch(name, @"^(doc|man)\\|\\Help\\") || File.Exists(target)) continue;
+                Directory.CreateDirectory(Path.GetDirectoryName(target));
+                File.Copy(file, target);
             }
+            root = copy;
         }
         return Path.Combine(root, "bin");
     }
@@ -160,11 +166,6 @@ class Launcher {
         }
     }
 
-    static string Option(List<string> args, string name) {
-        int i = args.IndexOf(name);
-        return i >= 0 && i + 1 < args.Count ? args[i + 1] : null;
-    }
-
     const string Settings = "start.txt";
     static readonly StartWindow window = new StartWindow(Title, "Your WRC: World Rally Championship disc image (Europe, SCES-50139, or USA, SLUS-20419), .iso",
         "Everything else is in the menu under F1 while you play, such as the keys and the look of the picture.", WrongDisc,
@@ -174,6 +175,11 @@ class Launcher {
         new StartWindow.Setting("vsync", "VSync", "As set in the F1 menu", "On: no tearing|--vsync on", "Off: less delay|--vsync off"),
         new StartWindow.Setting("controls", "Controls", "Controller or keyboard", "Controller with the triggers as pedals|--controls racing-triggers", "Steering wheel and pedals|--controls wheel"),
         new StartWindow.Setting("graphics", "Graphics", "Automatic", "Direct3D 12|--api dx12", "Vulkan|--api vulkan"));
+
+    static string Option(List<string> args, string name) {
+        int i = args.IndexOf(name);
+        return i >= 0 && i + 1 < args.Count ? args[i + 1] : null;
+    }
 
     [STAThread]
     static int Main(string[] command) {
@@ -187,6 +193,8 @@ class Launcher {
             Console.WriteLine(Title + " --disc IMAGE [--inspect-disc | --prepare | --direct]");
             Console.WriteLine("  IMAGE is your own WRC: World Rally Championship disc (Europe, SCES-50139, or USA, SLUS-20419): .iso");
             Console.WriteLine("  --settings shows the start window, also when it is switched off");
+            Console.WriteLine("  --move [DIR] moves the game's files to another folder; without DIR a window asks for it");
+            Console.WriteLine("  --where lists where the game's files are");
             Console.WriteLine("  [--data-dir DIR] [--setup-dir DIR] [--jobs N] [--cpu auto|avx2|sse4.1|sse2] [--frames N] [--no-card]");
             Console.WriteLine("  [--controls classic|racing-triggers|wheel]");
             Console.WriteLine("  [--fullscreen] [--size WIDTHxHEIGHT] [--scale auto|1|2|3|4|low-spec] [--vsync on|off]");
@@ -197,15 +205,29 @@ class Launcher {
         // A launcher starts the finished game: no empty console window of our own beside it. One that somebody else uses, such as a terminal, stays.
         bool quiet = args.Contains("--direct") && GetConsoleProcessList(new uint[2], 2) < 2;
         if (quiet) FreeConsole();
-        string tmp = Path.Combine(Path.GetTempPath(), "wrc-" + Guid.NewGuid().ToString("N"));
+        EmptyInput();
+        string plain = Path.Combine(Path.GetTempPath(), "wrc-" + Guid.NewGuid().ToString("N")), tmp = plain;
+        IDisposable held = null;
         try {
+            var folder = new GameFolder(Title, Files, 2560L << 20, 1536L << 20, "cache", "WRC1.ps2", "keys.ini", "disc.txt");
             string data = Option(args, "--data-dir");
-            data = data != null ? Path.GetFullPath(data) : Path.Combine(
-                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "WRC1Recomp");
-            string remembered = Path.Combine(data, "disc.txt");
+            bool told = data != null;  // RecompLauncher and whoever else says where; then nothing here changes
+            data = told ? Path.GetFullPath(data) : folder.Find(interactive);
+            if (args.Contains("--where")) {
+                string at = data ?? folder.Usual, temp = told ? Path.GetTempPath() : Path.Combine(at, @"cache\temp");
+                foreach (string line in new[] {"Everything|" + at, "Memory card|" + Path.Combine(at, "WRC1.ps2"), "Keys|" + Path.Combine(at, "keys.ini"),
+                    "Quick saves|" + Path.Combine(at, "states"), "Logs|" + Path.Combine(at, "logs"), "Build tools|" + Path.Combine(at, @"cache\portable"),
+                    "Compiled game|" + (Option(args, "--setup-dir") ?? Path.Combine(at, @"cache\setup")), "Temporary files|" + temp})
+                    Console.WriteLine(line.Split('|')[0].PadRight(17) + line.Split('|')[1]);
+                if (data == null) Console.WriteLine("Nothing is there yet. The first start asks for the folder.");
+                return 0;
+            }
+            if (args.Contains("--move") || (interactive && data != null && Control.ModifierKeys == Keys.Shift)) return Move(folder, data, Option(args, "--move"));
+            if (data == null && !interactive) data = folder.Usual;
+            string remembered = data == null ? null : Path.Combine(data, "disc.txt");
             if (interactive) {  // the disc image and the settings of the last time, or ask
                 string image = File.Exists(remembered) ? File.ReadAllText(remembered).Trim() : "";
-                window.Load(Path.Combine(data, Settings));
+                if (data != null) window.Load(Path.Combine(data, Settings));
                 if ((window.Always || asked || Control.ModifierKeys == Keys.Control || !File.Exists(image)) && !window.Show(ref image)) return 0;
                 args.AddRange(new[] {"--disc", image});
                 args.AddRange(window.Arguments());
@@ -226,10 +248,24 @@ class Launcher {
                 return 0;
             }
             if (interactive) {
+                if (data == null) {  // the first start: where do the files go?
+                    data = folder.Ask(null);
+                    if (data == null) return 0;
+                    folder.Remember(data);
+                }
                 Directory.CreateDirectory(data);
-                File.WriteAllText(remembered, disc);
+                File.WriteAllText(Path.Combine(data, "disc.txt"), disc);
                 window.Save(Path.Combine(data, Settings));
-                if (!window.Always) Console.WriteLine("To see the start window again, hold Ctrl while you start this program, or start it with --settings.");
+                File.WriteAllText(Path.Combine(data, "About this folder.txt"), About);
+            }
+            if (!told) {  // temporary files, those of the build tools and of the game included, stay in the one folder as well
+                Console.WriteLine("The game's files are in " + data);
+                if (interactive) Console.WriteLine("To move them, hold Shift while you start this program, or start it with --move.");
+                if (interactive && !window.Always) Console.WriteLine("To see the start window again, hold Ctrl while you start this program, or start it with --settings.");
+                tmp = GameFolder.Temporary(data, out held);
+                Environment.SetEnvironmentVariable("TEMP", tmp);
+                Environment.SetEnvironmentVariable("TMP", tmp);
+                Environment.SetEnvironmentVariable("PSModuleAnalysisCachePath", Path.Combine(tmp, "modules"));
             }
             TieTogether();
             Directory.CreateDirectory(tmp);
@@ -237,7 +273,10 @@ class Launcher {
             using (var archive = new ZipArchive(resource)) archive.ExtractToDirectory(tmp);
             Environment.SetEnvironmentVariable("WRC1_DATA", data);
             string portable = Path.Combine(data, "cache", "portable");
-            if (!args.Contains("--direct")) {
+            bool direct = args.Contains("--direct");
+            // UTF-8 for all that Python reads and prints. In the old code page of Windows some letters of a folder's name stop the setup.
+            args.InsertRange(0, new[] {"-I", "-X", "utf8", "-B", Path.Combine(tmp, @"tools\desktop.py")});
+            if (!direct) {
                 string powershell = Path.Combine(Environment.SystemDirectory, @"WindowsPowerShell\v1.0\powershell.exe");
                 // Modules of PowerShell 7 do not load in Windows PowerShell.
                 Environment.SetEnvironmentVariable("PSModulePath", Path.Combine(Path.GetDirectoryName(powershell), "Modules"));
@@ -249,25 +288,40 @@ class Launcher {
             string python = Path.Combine(portable, @"python\python.exe");
             if (!File.Exists(python)) throw new InvalidOperationException("The game is not prepared yet; run --prepare");
             var path = new List<string>();
-            if (!args.Contains("--direct")) path.Add(CMakeBin(portable, tmp));
+            if (!direct) path.Add(CMakeBin(portable, tmp.Contains("[") ? plain : tmp));
             foreach (string sub in new[] {@"llvm-mingw\bin", "ninja", "python"}) path.Add(Path.Combine(portable, sub));
             path.Add(Environment.SystemDirectory);
             Environment.SetEnvironmentVariable("PATH", String.Join(";", path));
             Environment.SetEnvironmentVariable("CXX", "clang++");
-            // UTF-8 for all that Python reads and prints. In the old code page of Windows some letters of a folder's name stop the setup.
-            args.InsertRange(0, new[] {"-I", "-X", "utf8", "-B", Path.Combine(tmp, @"tools\desktop.py")});
             int code = Run(python, args, quiet);
-            // An editor that the player opened from the game with keys.ini belongs to the job too. It stays open (found by my R: Racing Evolution port, be22391).
-            EndTogether(false);
+            EndTogether(false);  // the player's editor with keys.ini, opened from the game, belongs to the job too: it stays open. From my R: Racing Evolution port (be22391)
             if (code != 0 && interactive) MessageBox.Show("WRC: World Rally Championship stopped with an error. The console window and the logs folder in\n" +
                 data + "\nsay why.", Title);
             return code;
         } catch (Exception e) {
             Console.Error.WriteLine("Error: " + e.Message);
-            if (interactive) MessageBox.Show(e.Message, Title);
+            if (interactive || (args.Count == 1 && args[0] == "--move")) MessageBox.Show(e.Message, Title);
             return 1;
         } finally {
-            try { if (Directory.Exists(tmp)) Directory.Delete(tmp, true); } catch (IOException) {} catch (UnauthorizedAccessException) {}
+            if (held != null) held.Dispose();
+            foreach (string made in new[] {tmp, plain})
+                try { if (Directory.Exists(made)) Directory.Delete(made, true); } catch (IOException) {} catch (UnauthorizedAccessException) {}
         }
+    }
+
+    const string About = Title + "\r\n\r\nEverything of the game is in this folder: memory card, keys, quick saves, logs, the build tools and the compiled game.\r\n" +
+        "To remove the game, delete this folder. " + Files + ".txt beside it, or in %LOCALAPPDATA%, only says where the folder is.\r\n" +
+        "To move it, hold Shift while you start the program, or start the program with --move.\r\n" +
+        "To see the start window again after switching it off, hold Ctrl while you start the program, or start the program with --settings.\r\n";
+
+    static int Move(GameFolder folder, string from, string to) {
+        if (from == null || !Directory.Exists(from)) throw new IOException("There are no files of the game to move yet.");
+        GameFolder.CheckNotRunning(from);
+        bool ask = to == null;
+        if (ask && (to = folder.Ask(from)) == null) return 0;
+        to = folder.Move(from, to, Console.WriteLine);
+        Console.WriteLine("The game's files are in " + to);
+        if (ask) MessageBox.Show("The game's files are now in\n" + to + (Directory.Exists(from) ? "\n\nSome files could not be deleted and are still in\n" + from : ""), Title);
+        return 0;
     }
 }

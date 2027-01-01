@@ -45,12 +45,12 @@ jobs:
           python-version: "3.12"
       - name: Test the disc reader and the player's options
         run: python -B -m unittest discover -s tests
-      - name: Use the start window of the Windows program
+      - name: Use the start window and check where the Windows program puts its files
         if: runner.os == 'Windows'
         timeout-minutes: 10
         env:
           TEST_WINDOW: ${{ runner.temp }}\start-window.png
-        run: python -B tests/windows_start.py
+        run: python -B tests/windows_folder.py
       - name: Keep the picture of the start window
         if: runner.os == 'Windows'
         uses: actions/upload-artifact@v7
@@ -113,6 +113,13 @@ jobs:
             macOS) program=local/check/WRC1.app/Contents/MacOS/WRC1 ;;
           esac
           python -B tools/check_interrupted.py "$program"
+      - name: Set the finished EXE up with the real build tools, in a folder with brackets (Windows)
+        if: runner.os == 'Windows'
+        timeout-minutes: 25
+        shell: pwsh
+        run: |
+          python -B tests/windows_first_setup.py local/packages/WRC1-Windows-x64.exe "$env:RUNNER_TEMP\New place [2]"
+          exit $LASTEXITCODE
       - name: Install the player's own build tools (Windows)
         if: runner.os == 'Windows'
         shell: pwsh

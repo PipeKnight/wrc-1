@@ -34,14 +34,21 @@ python3 -B tools/disc.py IMAGE    # describe an image and say whether the setup 
 python3 -B -m unittest discover -s tests
 ```
 
+## Where the files go
+
+**The data folder** holds everything of the game: memory card, keys, quick saves, logs, the build tools and the compiled game. Deleting it removes the game. The program says at the start where it is.
+
+- **Windows:** a window asks for the disc image and a few settings: full screen, resolution, VSync, controls, graphics interface. Switched off, it comes back with `--settings` or Ctrl held at the start. The first
+  start also asks for the folder, shows the free space of the drive and suggests `WRC1Recomp` beside the program. Files that an earlier build left in `%LOCALAPPDATA%\WRC1Recomp` stay there and go on being used. To move
+  the folder, hold Shift while you start the program, or start it with `--move`. A small file `WRC1Recomp.txt` in `%LOCALAPPDATA%` only notes the folder, so that a newer program finds it. `--where` lists where everything is.
+- **Linux:** `~/.local/share/WRC1Recomp`. **macOS:** `~/Library/Application Support/WRC1Recomp`. `WRC1_DATA` or `--data-dir` names another folder.
+- **RecompLauncher** says itself where the files go.
+
 ## Controls
 
 The game itself starts with the d-pad for steering and digital buttons. With the European version 1.02 this port starts new players with the left stick and analog buttons instead
 ([game-patches](game-patches)). Everything can be changed in the game under options, control: "controller setup 1" is the d-pad, "controller setup 2" the left stick.
 With setup 2 this port lets left and right on the d-pad steer as well.
-
-On Windows a window asks for the disc image and a few settings: full screen, resolution, VSync, controls, graphics interface. Switched off, it comes back with `--settings` or Ctrl held
-at the start.
 
 On the keyboard W is the throttle, S the brake, A and D or the left and right arrow keys steer, Space is the handbrake and Esc pauses. In the menus the arrow keys move, Enter chooses
 and C or Backspace goes back; W chooses there too, because throttle and choice are the same button of the game. The pause menu ends with "continue race", not with Esc. F1 shows and changes all keys. The throttle has a line of its own there, so another

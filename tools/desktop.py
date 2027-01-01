@@ -329,7 +329,9 @@ def slot_for(base, elf):
         return None, None
     key = hashlib.sha256(elf)
     key.update(backend.revision().encode())
-    key.update(subprocess.check_output([compiler, "--version"], stdin=subprocess.DEVNULL))
+    said = subprocess.check_output([compiler, "--version"], stdin=subprocess.DEVNULL)
+    # without the lines that name the compiler's own folder: moved together with it, a finished build stays valid
+    key.update(b"\n".join(line.strip() for line in said.splitlines() if not line.startswith((b"InstalledDir:", b"Configuration file:"))))
     for name in ("build.py", "disc.py", "desktop.py", "entries.txt", "game.py", "linux_tools.py", "vectors.py"):
         key.update((ROOT / "tools" / name).read_bytes())
     for file in sorted((ROOT / "game-patches").glob("*.pnach")):
