@@ -18,6 +18,9 @@ European disc, Linux, software drawing, no window, test driver with the left sti
 - **Rain and night** (31 December): Spain SS4 St. Julia-Arbucies in rain and Sweden SS5 Mangen at night, time trial, 27 seconds each, the test driver at the wheel, software drawing: rain, headlights and the lit road are there. With only the programs that
   `tools/vectors.py` had found, one start was missing in both stages (0408, a program behind a stop and empty pairs, in two modules); it was interpreted until the late compiler had it. Now the tool finds both, and in the same two
   drives no program was interpreted or compiled late, also with the runner and the 224 programs of the port's own setup (before: 222). The other rallies were not driven for this.
+- **Whole stages without a late vector program** (1 January), with the 224 that the setup prepares and software drawing: Sweden SS1 to the results (2:43.62 as on 29 December), and as far as the time allowed Monte Carlo SS1 to 2:46, Portugal SS1
+  to 2:42 and the way from the results into championship stage 2 and 1:48 of it. 0 compiled late, 0 interpreted, no code missing. My port of Kaido Battle 2 also prepares programs behind the D and T stops and at places that the code puts into a
+  register for a jump. This game has no such stops. It has 130 such numbers for places that are not on the list, but the compiled programs go there by themselves, so the list stays as it is. Not driven for this: the other rallies, replays.
 - **Speed of these stages** (31 December) on the card at 1x, two slow cores, 700 pictures while driving, three rounds, median; the server was busy with other work, so single rounds differ by up to a quarter:
 
   | | pictures a second | the slowest 1 % | processor time a picture |
