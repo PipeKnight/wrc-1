@@ -23,6 +23,7 @@ import build
 import desktop
 import disc
 import game
+import together
 
 
 def record(name, lba, size, flags=0):
@@ -332,6 +333,60 @@ class Player(unittest.TestCase):
                 else:
                     with self.assertRaisesRegex(RuntimeError, f"24 were compiled, but the next start loaded {loaded}"):
                         desktop.warm(Path(temp), command, "clang++", b"")
+
+    def test_only_an_hour_without_a_sign_of_life_ends_a_step(self):
+        """A made-up game and clock: it writes a line every 100 or 3,000 seconds. A slow computer may need hours, one that stands still is given up."""
+        end = ("[vu-live +9.1s] 24 new vector programs compiled in 9.0 s (24 with jump targets; generate 0.4, compile 8.1, link 0.5), switched in\n"
+               "[vu-live +0.0s] loaded 24 compiled vector programs from 2 files in vu\n" f"[ps2run] stopped after {desktop.FRAMES} frames: frame limit reached\n")
+
+        def setup(stands_at, every=100):
+            now, begun = [0.0], []
+
+            @contextlib.contextmanager
+            def started(command, stdout, **_):
+                start, last = now[0], [now[0]]
+                begun.append(start)
+
+                class Game:
+                    returncode = None
+
+                    def poll(self):
+                        if now[0] - start >= 7300 and stands_at is None:
+                            if self.returncode is None:
+                                stdout.write(end.encode() if len(begun) == 1 else end.partition("\n")[2].encode())
+                                stdout.flush()
+                            self.returncode = 0
+                        elif now[0] - last[0] >= every and (stands_at is None or now[0] - start <= stands_at):
+                            last[0] = now[0]
+                            stdout.write(b"one more line\n")
+                            stdout.flush()
+                        return self.returncode
+                yield Game()
+
+            clock = mock.Mock(monotonic=lambda: now[0], sleep=lambda _: now.__setitem__(0, now[0] + 20))
+            with tempfile.TemporaryDirectory() as temp, contextlib.redirect_stdout(io.StringIO()), mock.patch.object(together, "started", started), \
+                    mock.patch.object(together, "time", clock), mock.patch.object(desktop, "time", clock):
+                try:
+                    desktop.warm(Path(temp), ["game"], "clang++", b"")
+                except RuntimeError as error:
+                    return str(error), now[0]
+            return "ready", now[0]
+
+        for every in (100, 3000):
+            with self.subTest(every):
+                said, took = setup(None, every)
+                self.assertEqual(said, "ready")
+                self.assertGreaterEqual(took, 2 * 7300)
+        said, took = setup(5000)
+        self.assertIn("nothing moved for an hour", said)
+        self.assertTrue(8600 <= took <= 8700, took)
+
+    def test_a_part_that_writes_is_not_ended(self):
+        chatty = "import time\nfor n in range(8): print(n, flush=True); time.sleep(0.5)"
+        with tempfile.TemporaryFile() as log:
+            together.run([sys.executable, "-c", chatty], quiet=2.5, stdout=log)
+        with tempfile.TemporaryFile() as log, self.assertRaises(subprocess.TimeoutExpired):
+            together.run([sys.executable, "-c", "import time; time.sleep(60)"], quiet=1, stdout=log)
 
     def test_programs_that_cannot_be_prepared_do_not_stop_the_setup(self):
         # A stand-in for the runner: it fails in the long run and passes the short one, or fails there too.
