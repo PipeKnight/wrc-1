@@ -58,9 +58,17 @@ European disc, Linux, software drawing, no window, test driver with the left sti
   question. Temporary files lie in the same folder. `--move`, or Shift held at the start, moves everything: own files are copied and compared before the old ones go. "Auto" is now also among the settings for RecompLauncher.
   - `packaging/StartWindow.cs` and `packaging/GameFolder.cs` are the files of my port of WRC II Extreme (7babe47), unchanged; `Launcher.cs` is its form with this game's names. Also from there: an unfinished build goes on when CMake lies
     elsewhere, and a finished one stays valid when it is moved together with its compiler.
-  - The window says 1.5 GB for what stays and 2.5 GB for the setup. The first number comes from sister games (1.1 to 1.3 GB); this game was not measured on Windows. Not taken: deleting the build tools after the setup, which makes it 0.5 GB there.
+  - The window says 2.5 GB for the setup and 0.5 GB for what stays. Both numbers were measured in my other ports; this game was not measured on Windows.
   - Checks for the Windows job: `tests/windows_folder.py` uses both windows as a player would, `tests/windows_first_setup.py` sets the finished EXE up with the real build tools in a folder with brackets, and the package check builds in the
-    longest path a player can choose. Not checked until that job has run: all of it, for this game.
+    longest path a player can choose. All three passed on GitHub's Windows at 6c44b2d.
+- **The setup deletes what only it needed** (1 January; `tools/tidy.py` and `tools/windows-tools.txt` from my port of WRC II Extreme, 7babe47, unchanged). When the game is ready, the files of the build are set aside, the game starts once unseen without
+  them, and only then are they deleted; otherwise they come back. On Windows CMake, Ninja, the downloads and the parts of the compiler for other systems go too. The list names every part with its size, so a folder that holds anything else stays.
+  - The way back: the start program remembers in `tidied.txt` that tools are missing. A finished game starts without them and without a connection. If it has to be compiled again, `tools/desktop.py` ends with code 8, the program says what it
+    will download, fetches it and goes on. Without a connection the note stays, so a version that is still finished keeps starting.
+  - Tried on Linux with a copy of a real build of the European disc: 276 MB before, 62 after, 21 of them a test program that players do not get. The game started without the deleted files. Two compiled libraries were then taken away;
+    the game compiled their 18 vector programs again and ended well. Not tried: the clean-up on Windows or macOS with the real game.
+  - On Linux and macOS only the files of the build go; build tools that the setup fetched on Linux (1.5 GB) stay.
+  - For the Windows job: `tests/windows_launcher.py` tries the way back with made-up tools, `tests/windows_first_setup.py` with the real ones, and `tools/check_interrupted.py` now also closes the setup in the middle of the clean-up, on every system.
 - **Esc no longer changes the view** (1 January, `esc-pauses-only`, the same file as in my port of WRC II Extreme, where a player reported it). Esc pressed Start and Triangle together, and Triangle is the view button. Tried from a saved state
   while driving in Sweden, drawn by the processor: both together pause, and after "continue race" the driver sits in the cockpit; with Start alone the view behind the car stays. Now Esc is Start alone. In the menus Triangle (C, Backspace) goes back;
   Start goes on to the next page there and does not close the pause menu. An existing `keys.ini` is corrected once where the line of Triangle still holds exactly the old keys; keys a player has chosen stay. Checked: the part of `ps2padtest` about

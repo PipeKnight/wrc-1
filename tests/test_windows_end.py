@@ -24,7 +24,7 @@ static class Helper {
         if (!second) Process.Start(new ProcessStartInfo(Assembly.GetExecutingAssembly().Location, "second") {UseShellExecute = editor});
         File.WriteAllText(report + (second ? ".2" : ".1"), Process.GetCurrentProcess().Id + "\n");
         if (second || !editor) Thread.Sleep(60000);
-        for (int i = 0; i < 200 && !File.Exists(report + ".2"); i++) Thread.Sleep(50);
+        for (int i = 0; i < 600 && !File.Exists(report + ".2"); i++) Thread.Sleep(50);
     }
 }"""
 INSTALLER = 'param($Dir, [switch]$ForApp)\nif ($env:HOLD_INSTALLER) { Set-Content -LiteralPath "$env:HOLD_INSTALLER.1" $PID; Start-Sleep 60 }\nexit 0\n'

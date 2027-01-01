@@ -45,6 +45,9 @@ jobs:
           python-version: "3.12"
       - name: Test the disc reader and the player's options
         run: python -B -m unittest discover -s tests
+      - name: Check what the Windows program hands on and that others end with it
+        if: runner.os == 'Windows'
+        run: python -B tests/windows_launcher.py
       - name: Use the start window and check where the Windows program puts its files
         if: runner.os == 'Windows'
         timeout-minutes: 10
@@ -113,7 +116,7 @@ jobs:
             macOS) program=local/check/WRC1.app/Contents/MacOS/WRC1 ;;
           esac
           python -B tools/check_interrupted.py "$program"
-      - name: Set the finished EXE up with the real build tools, in a folder with brackets (Windows)
+      - name: Set the finished EXE up with the real build tools, clean up and fetch them again, in a folder with brackets (Windows)
         if: runner.os == 'Windows'
         timeout-minutes: 25
         shell: pwsh

@@ -4,8 +4,9 @@ Windows marks such a file, and in other ports of mine the first setup stopped at
 the game with a chosen disc, as after a double-click. The disc is a made-up one without a game: the setup installs the tools and compiles the
 translator with them, which then finds nothing to translate. The setup has to end there, with a log that says so.
 
-Then a build that is broken off twice in a folder with square brackets, where every start of the EXE runs a
-copy of CMake of its own: it has to go on. No game data. (From my WRC II Extreme port, 7babe47, and Rumble Racing, 559d0dd.)"""
+Then what tools/tidy.py does after a finished setup: the compiler that it leaves still has to compile a library, a start for playing fetches nothing, and a
+setup brings the rest back from the internet. And a build that is broken off twice in a folder with square brackets, where every start of the EXE runs a
+copy of CMake of its own: it has to go on. No game data. (From my WRC II Extreme port, 7babe47, Rumble Racing, 559d0dd, and WRC: Rally Evolved.)"""
 import os
 from pathlib import Path
 import re
@@ -16,7 +17,9 @@ import tempfile
 import time
 
 sys.path[:0] = [str(Path(__file__).resolve().parent), str(Path(__file__).resolve().parents[1] / "tools")]
+from launcher_zip import open_zip  # noqa: E402
 from test_tools import sectors  # noqa: E402
+import tidy  # noqa: E402
 
 TOOLS = "llvm-mingw/bin/clang++.exe", "cmake/bin/cmake.exe", "ninja/ninja.exe", "python/python.exe"
 
@@ -100,6 +103,39 @@ def broken_off(exe, data, folder):
     return faults
 
 
+def size(folder):
+    return sum(f.stat().st_size for f in folder.rglob("*") if f.is_file()) >> 20
+
+
+def cleaned(exe, data, folder):
+    """The clean-up with the real tools. Returns what is wrong."""
+    portable, faults = data / "cache/portable", []
+    there = [portable / name for name in TOOLS]
+    system = Path(os.environ["SystemRoot"]) / "System32/WindowsPowerShell/v1.0"
+    with open_zip(exe) as archive:
+        archive.extract("portable.ps1", folder)
+
+    def install(*more):  # as packaging/Launcher.cs does it; the modules of PowerShell 7 do not load in Windows PowerShell
+        subprocess.run([system / "powershell.exe", "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "RemoteSigned", "-File", folder / "portable.ps1", "-Dir", portable, *more],
+                       env=dict(os.environ, PSModulePath=str(system / "Modules")), stdin=subprocess.DEVNULL, check=True, timeout=1200)
+        return [file.is_file() for file in there]
+    before = size(portable)
+    tidy.tools(portable, data / "cache/setup/downloads")
+    print(f"== the clean-up: the tools take {size(portable)} MB instead of {before}", flush=True)
+    if [file.is_file() for file in there] != [True, False, False, True] or not (portable / "tidied.txt").is_file() or (portable / "llvm-mingw/python").exists():
+        faults.append(f"the clean-up left something else: {[file.name for file in there if file.is_file()]}")
+    (folder / "late.cpp").write_text("#include <immintrin.h>\n#include <cmath>\n#include <cstdint>\n#include <vector>\n"
+                                     'extern "C" __declspec(dllexport) int late(int n) { std::vector<float> v(n, 4.0f); float s = 0; for (float x : v) s += std::sqrt(x); return int(s); }\n')
+    subprocess.run([there[0], "-shared", "-O2", folder / "late.cpp", "-o", folder / "late.dll"], check=True, timeout=300, stdin=subprocess.DEVNULL)
+    print(f"the compiler that stays made a library of {(folder / 'late.dll').stat().st_size} bytes", flush=True)
+    if install("-Play") != [True, False, False, True]:
+        faults.append("a start for playing brought tools back that only a setup needs")
+    if install() != [True] * 4:
+        faults.append("a setup did not bring all tools back")
+    (portable / "tidied.txt").unlink()
+    return faults
+
+
 def main():
     exe, data = (Path(name).resolve() for name in sys.argv[1:])
     faults = []
@@ -129,10 +165,12 @@ def main():
         if missing := [name for name in TOOLS if not (data / "cache/portable" / name).is_file()]:
             faults.append(f"tools missing: {missing}")
         if not faults:
+            faults += cleaned(exe, data, folder)
+        if not faults:
             faults += broken_off(exe, data, folder)
     if faults:
         sys.exit("\n".join(faults))
-    print("A marked EXE installs the build tools and compiles with them, and a build that was broken off goes on")
+    print("A marked EXE installs the build tools and compiles with them, the tools that the clean-up takes away come back, and a build that was broken off goes on")
 
 
 if __name__ == "__main__":

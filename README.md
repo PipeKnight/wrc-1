@@ -6,7 +6,7 @@ The beginning of an independent port of WRC: World Rally Championship (Evolution
 **There is nothing to download yet.** Since 29 December 2026 the European disc runs on Linux from power-on to the finish of the first stage, Monte Carlo SS1, driven by my
 test driver without a window. The first stages of Sweden and Portugal are driven to the finish too, and a saved rally goes on after a restart.
 
-- **Setup for players:** builds the game on Linux from the disc. On Linux and Windows it was killed at every step with a made-up disc: nothing kept running, and the next start went on.
+- **Setup for players:** builds the game on Linux from the disc and deletes afterwards what only it needed. On Linux and Windows it was killed at every step with a made-up disc: nothing kept running, and the next start went on.
 - **Graphics card:** the game starts and drives on one, on Linux. Its pictures are close to those of the exact software renderer. On two slow cores of a busy server two stages reached 58 to 59 pictures a second on average at the PS2's resolution, but only 40 to 42 where the sun may be in view. The game needs 50.
   How fast it is on a real screen is not known yet ([figures](docs/STATUS.md)).
 - **Not tried yet:** the game itself on Windows, anything of the setup on macOS, listening to the sound, a person at the controller.
@@ -37,6 +37,9 @@ python3 -B -m unittest discover -s tests
 ## Where the files go
 
 **The data folder** holds everything of the game: memory card, keys, quick saves, logs, the build tools and the compiled game. Deleting it removes the game. The program says at the start where it is.
+
+When the game is ready, the setup deletes what only it needed. The compiler stays, because the game compiles code that turns up late. If the game has to be compiled again, after an update or because files were damaged,
+the Windows program says so and downloads the missing build tools again, about 115 MB. In my other ports about 0.5 GB stay on Windows; this game has not been measured there yet.
 
 - **Windows:** a window asks for the disc image and a few settings: full screen, resolution, VSync, controls, graphics interface. Switched off, it comes back with `--settings` or Ctrl held at the start. The first
   start also asks for the folder, shows the free space of the drive and suggests `WRC1Recomp` beside the program. Files that an earlier build left in `%LOCALAPPDATA%\WRC1Recomp` stay there and go on being used. To move
