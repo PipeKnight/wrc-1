@@ -1,5 +1,5 @@
 // The Windows entry point: unpacks the support files, installs the pinned build tools on first use and starts tools/desktop.py.
-// Adapted from my Tourist Trophy port.
+// Adapted from my Tourist Trophy port. StartWindow.cs asks for the disc image and the settings when the program is started without options.
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -165,6 +165,16 @@ class Launcher {
         return i >= 0 && i + 1 < args.Count ? args[i + 1] : null;
     }
 
+    const string Settings = "start.txt";
+    static readonly StartWindow window = new StartWindow(Title, "Your WRC: World Rally Championship disc image (Europe, SCES-50139, or USA, SLUS-20419), .iso",
+        "Everything else is in the menu under F1 while you play, such as the keys and the look of the picture.", WrongDisc,
+        new StartWindow.Setting("display", "Display", "Window", "Full screen|--fullscreen"),
+        new StartWindow.Setting("resolution", "Resolution", "As set in the F1 menu", "Auto: 2x, and 1x if that is too slow|--scale auto", "1x, as on the PS2: the fastest|--scale 1",
+            "2x|--scale 2", "3x|--scale 3", "4x, for strong graphics cards|--scale 4", "1x with fewer threads, for weak processors|--scale low-spec"),
+        new StartWindow.Setting("vsync", "VSync", "As set in the F1 menu", "On: no tearing|--vsync on", "Off: less delay|--vsync off"),
+        new StartWindow.Setting("controls", "Controls", "Controller or keyboard", "Controller with the triggers as pedals|--controls racing-triggers", "Steering wheel and pedals|--controls wheel"),
+        new StartWindow.Setting("graphics", "Graphics", "Automatic", "Direct3D 12|--api dx12", "Vulkan|--api vulkan"));
+
     [STAThread]
     static int Main(string[] command) {
         var args = new List<string>(command);
@@ -176,13 +186,14 @@ class Launcher {
         if (args.Contains("--help") || args.Contains("-h")) {
             Console.WriteLine(Title + " --disc IMAGE [--inspect-disc | --prepare | --direct]");
             Console.WriteLine("  IMAGE is your own WRC: World Rally Championship disc (Europe, SCES-50139, or USA, SLUS-20419): .iso");
+            Console.WriteLine("  --settings shows the start window, also when it is switched off");
             Console.WriteLine("  [--data-dir DIR] [--setup-dir DIR] [--jobs N] [--cpu auto|avx2|sse4.1|sse2] [--frames N] [--no-card]");
             Console.WriteLine("  [--controls classic|racing-triggers|wheel]");
             Console.WriteLine("  [--fullscreen] [--size WIDTHxHEIGHT] [--scale auto|1|2|3|4|low-spec] [--vsync on|off]");
             Console.WriteLine("  [--api auto|dx12|vulkan|software] [--presentation standard|sdl]");
             return 0;
         }
-        bool interactive = args.Count == 0;
+        bool asked = args.Remove("--settings"), interactive = args.Count == 0;
         // A launcher starts the finished game: no empty console window of our own beside it. One that somebody else uses, such as a terminal, stays.
         bool quiet = args.Contains("--direct") && GetConsoleProcessList(new uint[2], 2) < 2;
         if (quiet) FreeConsole();
@@ -192,17 +203,12 @@ class Launcher {
             data = data != null ? Path.GetFullPath(data) : Path.Combine(
                 Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "WRC1Recomp");
             string remembered = Path.Combine(data, "disc.txt");
-            if (interactive) {  // the disc image of the last time, or ask
+            if (interactive) {  // the disc image and the settings of the last time, or ask
                 string image = File.Exists(remembered) ? File.ReadAllText(remembered).Trim() : "";
-                if (!File.Exists(image)) {
-                    using (var dialog = new OpenFileDialog()) {
-                        dialog.Title = "Select your WRC: World Rally Championship disc image (Europe, SCES-50139, or USA, SLUS-20419)";
-                        dialog.Filter = "PS2 disc image|*.iso";
-                        if (dialog.ShowDialog() != DialogResult.OK) return 0;
-                        image = dialog.FileName;
-                    }
-                }
+                window.Load(Path.Combine(data, Settings));
+                if ((window.Always || asked || Control.ModifierKeys == Keys.Control || !File.Exists(image)) && !window.Show(ref image)) return 0;
                 args.AddRange(new[] {"--disc", image});
+                args.AddRange(window.Arguments());
             }
             string disc = Option(args, "--disc");
             if (disc == null && !args.Contains("--inspect-disc") && File.Exists(remembered)) {  // only options given: the disc image of the last time
@@ -222,6 +228,8 @@ class Launcher {
             if (interactive) {
                 Directory.CreateDirectory(data);
                 File.WriteAllText(remembered, disc);
+                window.Save(Path.Combine(data, Settings));
+                if (!window.Always) Console.WriteLine("To see the start window again, hold Ctrl while you start this program, or start it with --settings.");
             }
             TieTogether();
             Directory.CreateDirectory(tmp);

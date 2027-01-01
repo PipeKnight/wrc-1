@@ -45,6 +45,20 @@ jobs:
           python-version: "3.12"
       - name: Test the disc reader and the player's options
         run: python -B -m unittest discover -s tests
+      - name: Use the start window of the Windows program
+        if: runner.os == 'Windows'
+        timeout-minutes: 10
+        env:
+          TEST_WINDOW: ${{ runner.temp }}\start-window.png
+        run: python -B tests/windows_start.py
+      - name: Keep the picture of the start window
+        if: runner.os == 'Windows'
+        uses: actions/upload-artifact@v7
+        with:
+          name: start-window
+          path: ${{ runner.temp }}\start-window.png
+          if-no-files-found: warn
+          retention-days: 7
       - name: Check the RecompLauncher profile
         if: runner.os == 'Linux'
         run: |
