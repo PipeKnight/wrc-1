@@ -1,5 +1,17 @@
 # WRC: World Rally Championship — status
 
+## 2027-01-02 · Repairs from the sister games, and the texts for a first version
+
+Taken from WRC II Extreme (5e1c47c). Nothing of it has been tried with the real game yet; the full check before the release does that.
+
+- **The first picture comes sooner** (`programs-later`): only the graphics programs of the chosen resolution are made before the window shows something, the others afterwards.
+- **The old shader compiler of Windows only as the last way** (`old-compiler-last`), because it needs very long for these programs.
+- **Compilers end with the game** on Linux and macOS, however it ends (`stop-compilers`, test `ps2exitcompilerstest` in the package check).
+- **A second start is refused** while the game runs, and both start programs say so. Before, it waited without a word, on Windows for up to half an hour.
+- **The launcher profile is checked** against RecompLauncher's schema also while its website is down (`tools/check_schema.py`).
+- **The AppImage** is made with tools from numbered releases, and the check unpacks it and compares every file.
+- Checked here: all patches apply in their order, and the unit tests for the second start and the schema.
+
 ## 2027-01-02 · All rallies with the wide camera, the same drives before and after, and the speed on a quiet machine
 
 European disc, Linux, the finished setups of the version before (226f8d6) and of this one (4e1147c).

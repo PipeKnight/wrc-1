@@ -167,3 +167,6 @@ f1-display-settings.patch
 game-format-wrc2.patch
 wide-while-driving.patch
 race-cameras.patch
+stop-compilers.patch
+programs-later.patch
+old-compiler-last.patch

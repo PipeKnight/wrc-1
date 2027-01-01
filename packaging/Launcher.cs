@@ -333,7 +333,8 @@ class Launcher {
                 goto start;
             }
             EndTogether(false);  // the player's editor with keys.ini, opened from the game, belongs to the job too: it stays open. From my R: Racing Evolution port (be22391)
-            if (code != 0 && interactive) MessageBox.Show("WRC: World Rally Championship stopped with an error. The console window and the logs folder in\n" +
+            if (code == 3 && interactive) MessageBox.Show("The game is already running. Close it before you start it again.", Title);
+            else if (code != 0 && interactive) MessageBox.Show("WRC: World Rally Championship stopped with an error. The console window and the logs folder in\n" +
                 data + "\nsay why.", Title);
             return code;
         } catch (Exception e) {

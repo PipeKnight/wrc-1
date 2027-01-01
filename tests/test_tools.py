@@ -500,6 +500,60 @@ class Player(unittest.TestCase):
             process.stderr.read()  # ends when the last program that holds the pipe is gone
             self.assertLess(time.monotonic() - start, 20)
 
+    def test_a_second_start_is_refused_while_the_game_runs(self):
+        with tempfile.TemporaryDirectory() as temp:
+            setup, data = Path(temp) / "setup", Path(temp)
+            code = (f"import sys;sys.path.insert(0,{str(ROOT / 'tools')!r});import desktop,pathlib\nwith desktop.locked(pathlib.Path({str(setup)!r}),pathlib.Path({temp!r})):\n"
+                    f" with desktop.playing(pathlib.Path({temp!r}),None): print('up',flush=True);sys.stdin.read()")
+            with subprocess.Popen([sys.executable, "-c", code], stdin=subprocess.PIPE, stdout=subprocess.PIPE) as game:
+                self.assertEqual(game.stdout.readline().strip(), b"up")
+                start = time.monotonic()
+                with self.assertRaises(desktop.Running), desktop.locked(setup, data):
+                    pass
+                with self.assertRaises(desktop.Running), desktop.locked(Path(temp) / "other", data), desktop.playing(data, None):
+                    pass
+                self.assertLess(time.monotonic() - start, 10)
+                game.kill()  # a crash leaves both files behind, but no lock
+                game.wait()
+            self.assertTrue((data / "game.lock").exists())
+            with desktop.locked(setup, data), desktop.playing(data, data / desktop.CARD):
+                pass
+
+    def test_a_second_start_waits_for_a_setup(self):
+        with tempfile.TemporaryDirectory() as temp, contextlib.redirect_stdout(io.StringIO()) as said:
+            code = (f"import sys,time;sys.path.insert(0,{str(ROOT / 'tools')!r});import desktop,pathlib\nwith desktop.locked(pathlib.Path({temp!r}),pathlib.Path({temp!r})):\n"
+                    " print('up',flush=True);time.sleep(4)")
+            with subprocess.Popen([sys.executable, "-c", code], stdin=subprocess.DEVNULL, stdout=subprocess.PIPE) as other:
+                self.assertEqual(other.stdout.readline().strip(), b"up")
+                with desktop.locked(Path(temp), Path(temp)):
+                    pass
+            self.assertEqual(said.getvalue(), "Another start is still at work; waiting for it to end\n")
+
+    def test_a_game_without_its_start_program_still_counts(self):
+        with tempfile.TemporaryDirectory() as temp:
+            data, card = Path(temp), Path(temp) / desktop.CARD
+            lock = Path(f"{card}.lock")
+            if os.name == "nt":  # as the runtime does
+                import ctypes
+                kernel = ctypes.WinDLL("kernel32")
+                kernel.CreateFileW.restype, kernel.CloseHandle.argtypes = ctypes.c_void_p, [ctypes.c_void_p]
+                game = kernel.CreateFileW(str(lock), 0xC0000000, 0, None, 4, 0x04000080, None)
+                self.assertNotIn(game, (None, ctypes.c_void_p(-1).value))
+                close = lambda: kernel.CloseHandle(game)
+            else:
+                game = lock.open("w")
+                self.assertTrue(desktop.grab(game))
+                close = game.close
+            try:
+                with self.assertRaises(desktop.Running), desktop.playing(data, card):
+                    pass
+                with desktop.playing(data, None):  # such a start needs no card
+                    pass
+            finally:
+                close()
+            with desktop.playing(data, card):
+                pass
+
     def test_the_package_takes_sources_and_misses_no_include(self):
         import package
         with tempfile.TemporaryDirectory() as folder:
@@ -695,6 +749,17 @@ class Player(unittest.TestCase):
                 return desktop.slot_for(Path("base"), b"made up")[0]
         self.assertEqual(slot("23.1.1", "C:/old place"), slot("23.1.1", "D:/new place"))
         self.assertNotEqual(slot("23.1.1", "C:/old place"), slot("23.1.2", "C:/old place"))
+
+    def test_a_refused_second_start_has_its_own_number_and_words(self):
+        with tempfile.TemporaryDirectory(prefix="data [test] ") as temp:
+            data, image = Path(temp), Path(temp) / "game.iso"
+            image.write_bytes(b"".join(sectors()))
+            with desktop.locked(data / "cache/setup", data), desktop.playing(data, None):
+                second = subprocess.run([sys.executable, "-B", ROOT / "tools/desktop.py", "--direct", "--disc", image, "--data-dir", data], capture_output=True, text=True, timeout=60, stdin=subprocess.DEVNULL)
+            self.assertEqual((second.returncode, second.stderr.strip()), (3, "WRC: World Rally Championship: The game is already running. Close it before you start it again."))
+            for file, number in (("AppRun", "= 3 ]"), ("Launcher.cs", "code == 3")):
+                text = (ROOT / "packaging" / file).read_text(encoding="utf-8")
+                self.assertTrue(number in text and "The game is already running. Close it before you start it again." in text, file)
 
     def test_the_version_stands_in_one_place(self):
         import package
