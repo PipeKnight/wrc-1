@@ -41,7 +41,7 @@ The game itself starts with the d-pad for steering and digital buttons. With the
 With setup 2 this port lets left and right on the d-pad steer as well.
 
 On the keyboard W is the throttle, S the brake, A and D or the left and right arrow keys steer, Space is the handbrake and Esc pauses. In the menus the arrow keys move, Enter chooses
-and Esc goes back; W chooses there too, because throttle and choice are the same button of the game. F1 shows and changes all keys. The throttle has a line of its own there, so another
+and C or Backspace goes back; W chooses there too, because throttle and choice are the same button of the game. The pause menu ends with "continue race", not with Esc. F1 shows and changes all keys. The throttle has a line of its own there, so another
 key for it leaves Enter as it is.
 
 ## Documents

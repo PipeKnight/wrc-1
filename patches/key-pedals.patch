@@ -33,12 +33,13 @@ diff --git a/host/pad_test.cpp b/host/pad_test.cpp
 index d53b0ad..aed2640 100644
 --- a/host/pad_test.cpp
 +++ b/host/pad_test.cpp
-@@ -615,10 +615,14 @@ void test_key_layout() {
+@@ -615,10 +615,15 @@ void test_key_layout() {
      Config c = defaults();
      std::vector<int> changed;
      std::string message;
 -    assign_input(c, Triangle, SDL_SCANCODE_W, changed, message);
 -    check(c.inputs[Triangle] == std::vector<int>{SDL_SCANCODE_W} && c.inputs[DpadUp] == std::vector<int>{SDL_SCANCODE_UP} && c.inputs[RightUp] == std::vector<int>{SDL_SCANCODE_UP},
++    c.inputs[Triangle] = {SDL_SCANCODE_C, SDL_SCANCODE_ESCAPE};  // and it is on Start, too
 +    assign_input(c, L3, SDL_SCANCODE_ESCAPE, changed, message);
 +    check(c.inputs[L3] == std::vector<int>{SDL_SCANCODE_ESCAPE} && c.inputs[Start] == std::vector<int>{SDL_SCANCODE_P} &&
 +              std::find(c.inputs[Triangle].begin(), c.inputs[Triangle].end(), SDL_SCANCODE_ESCAPE) == c.inputs[Triangle].end(),
@@ -50,7 +51,7 @@ index d53b0ad..aed2640 100644
      assign_input(c, L1, SDL_SCANCODE_E, changed, message);
      check(c.inputs[L1] == std::vector<int>{SDL_SCANCODE_E} && c.inputs[R1] == std::vector<int>{SDL_SCANCODE_Q}, "two buttons still swap their keys");
  
-@@ -630,12 +634,16 @@ void test_key_layout() {
+@@ -630,12 +635,16 @@ void test_key_layout() {
          poll_state(0);
          return state;
      };
