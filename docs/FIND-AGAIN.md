@@ -14,11 +14,28 @@ The general table stands in `docs/FIND-AGAIN.md` of my WRC II Extreme port. Here
 | 7 | Car, road, clock | American: pointer to the car's matrix at `0x22e664`, clock at +`0x26c8` and rate behind it | **Done, 29 December 2026.** European pointer: `0x23c414`; clock in the same place, rate 50; forward is +z. `pilot.py --car-pointer 0x23c414 --grip 4 --brake 3` finishes Monte Carlo SS1 |
 | 8 | Sound | Sum of the voices up to 93,000 at the start of a stage | European: 2.8 % of the samples at full scale in the first 20 seconds. **Open:** the cause. Record the first 20 seconds of a stage, look for jumps; count voice starts a second |
 | 9 | Sun | Row of 32 depth values read back in every picture with the sun in view | Done 30 December: once a picture with the sun in view; `late-sun.patch` no longer waits for them (`docs/STATUS.md`) |
-| 10 | 16:9 | Option word at +`0x28` of the settings, header `0x01000098`; the camera gets 4/3 or 16/9 | The options have a "widescreen" switch on their graphics page. Third form for `game-format.patch` |
+| 10 | 16:9 | Option word at +`0x28` of the settings, header `0x01000098`; the camera gets 4/3 or 16/9 | **Not as in WRC II Extreme** (1 January 2027, see "The camera's shape" below), so its picture choice does not fit unchanged. **Open:** a form of its own |
 | 11 | Films | 512 x 224 at 60 pictures a second, every other picture holds the lines between | Runs on the runtime's video chip. European: 50 a second and other lines |
 | 12 | Default controls | European: the routine at `0x13af10` writes the default settings; set-up and buttons of both players at `0x13b178` and `0x13b184` (options +52 and +56) | **Done, 29 December 2026:** `game-patches/SCES-50139_B9373369.pnach`. **Open:** the same loop in the American program; until then that edition starts with the d-pad |
 
 Rally roads: some lines begin with a gap of 50 units, and tables from the menus with about 200 points stay in memory; `tools/road.py` allows for both.
+
+## The camera's shape
+
+Read from the code of the European program 1.02 with the help of [WRC-Recomp's notes](FINDINGS.md); nothing of it was tried in the running game.
+
+| What | WRC II Extreme | This game |
+| --- | --- | --- |
+| Where the shape is kept | one number, height / width, that the whole game reads in every picture | width / height (4/3 or 16/9) as fixed numbers in the code, in about ten places, from where it is handed to every camera |
+| When a change counts | at once | only when the game hands it on again |
+| "A stage is running" | a byte found by its code | not known |
+
+- Main object, pointer at gp - 32108 (written at `0x100300`): the option "widescreen" is the word at +`0x28`, read by `0x1398b0`; the shape of the race views is the float at +`0xc68`. `0x1214f0` hands that one to the cameras; it runs after a change of the option or of the views.
+- A camera keeps its shape at +`0x3d4`. Only two routines set it and compute the rest from it: `0x15fd00` (shape) and `0x15fc30` (shape and angle of view), both with the shape in `f12`. American: `0x1609b0` and `0x1608a0`.
+- So a wide camera here needs a call at the start of these two routines, as `late-sun.patch` has one in another place, and `0x1214f0` once more when the window changes. In three places (`0x121748`, `0x1218d0`, `0x177808`)
+  the game gives 4/3 whatever the option says; which views these are is not known, and they should stay as they are.
+- To find out in the running game: what is left out at the edges, the displays, the replay cameras, split screen, and how a race can be told from the menus.
+- Until then: with "widescreen" on in the game's own options the picture is squeezed into a 4:3 window. The Display settings page under F1, where WRC II Extreme has its choice, is missing here as well.
 
 ## Early builds
 

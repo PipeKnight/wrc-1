@@ -72,7 +72,7 @@ Images, the boot program, generated code, saves and captures stay under `local/`
   (`wrcrecomp/runtime/pad.c`) to Python and changed as its head says. Its notes supplied most of what [docs/FINDINGS.md](docs/FINDINGS.md) knows about this game.
 - [ps2-native-recomp](https://github.com/exoteric33/ps2-native-recomp) by exoteric33, Samir Nuri and others (MIT up to 17 December 2026,
   [licence text](patches/LICENSE)): the translator and the runtime, at commit `157e1781de61c1b338986a8f6350024838c048f1`, pinned in `tools/backend.py`. The `upstream-*.patch` files bring later MIT commits by ripsnort, exoteric33,
-  Stilgear and AsuraSerph to it; each names its commits. The other patches are shared with my other PS2 ports.
+  Stilgear and AsuraSerph to it; each names its commits. The other patches are shared with my other PS2 ports; `auto-compiling.patch` is from TOCA Race Driver 3 (61414bf) by way of WRC II Extreme.
 - [gt4-staticrecomp](https://github.com/AlexWooz/gt4-staticrecomp) by João Alano and the GT4Recomp contributors, commit `fa4ce44e6083b317110bb82a3e63d9c3d023953c`,
   MIT: its scanner found most of the places in `tools/entries.txt`. None of its code is in this repository; `tools/scan_entries.py` is mine and calls it from a copy beside it.
 - [SDL_GameControllerDB](https://github.com/mdqinc/SDL_GameControllerDB) at commit `70f82c2cf9390c3f0add552eb36b60d360c4f91d`, unchanged: the button
