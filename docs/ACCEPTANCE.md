@@ -8,7 +8,7 @@ All items are open unless a dated entry in STATUS.md records the evidence.
 - [ ] Result and a rally in progress survive a full restart
 - [ ] Speech, engine, effects and film sound; a sane number of voice starts a second
 - [ ] Classic pad, analog triggers, wheel and pedals through the guest pad protocol; keyboard keys against the game's own controller page
-- [ ] Graphics card matches the software renderer at 1×; higher scales; 16:9
+- [ ] Graphics card matches the software renderer at 1×; higher scales; 16:9 and the wide camera in every rally
 - [ ] Two players
 - [ ] Every accepted edition of the disc tried by itself
 - [ ] Windows x64, Linux x64 and macOS arm64 packages from one commit, with the official cover as icon

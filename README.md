@@ -47,6 +47,15 @@ the Windows program says so and downloads the missing build tools again, about 1
 - **Linux:** `~/.local/share/WRC1Recomp`. **macOS:** `~/Library/Application Support/WRC1Recomp`. `WRC1_DATA` or `--data-dir` names another folder.
 - **RecompLauncher** says itself where the files go.
 
+## Picture
+
+F1 opens the menu. **Display settings** there has full screen, the window size, VSync, less input lag and a line with the pictures a second. The choices are kept in `keys.ini`. What the start sets, such as `--vsync` or `--size`, wins over them.
+
+**Picture format** (F1, Display settings, or the start window): **4:3** is the picture as the game has it. **16:9, stretched** pulls the whole picture wide. With the **wide race camera** a race fills a window or screen that is wider than 4:3,
+up to 32:9, and shows more of the road, also in the replay and with two players. The speedometer, the map and the other displays keep their shape and stand nearer to the middle; the menus stay 4:3.
+
+The game's own 16:9 picture is in its options under graphics, "widescreen". This port follows the choice with the shape of its window.
+
 ## Controls
 
 The game itself starts with the d-pad for steering and digital buttons. With the European version 1.02 this port starts new players with the left stick and analog buttons instead
@@ -69,10 +78,12 @@ Images, the boot program, generated code, saves and captures stay under `local/`
 
 - [WRC-Recomp](https://github.com/ADHD-TISM/WRC-Recomp) by ADHD-TISM, commit `6648824d58debf8b5a70ec98aee84c9cca651d05` of 26 December 2026, under the
   [MIT licence](third_party/wrc-recomp/LICENSE). `tools/road.py`, which finds the road and the stage clock in the game's memory, is translated from its autopilot
-  (`wrcrecomp/runtime/pad.c`) to Python and changed as its head says. Its notes supplied most of what [docs/FINDINGS.md](docs/FINDINGS.md) knows about this game.
+  (`wrcrecomp/runtime/pad.c`) to Python and changed as its head says. Its notes supplied most of what [docs/FINDINGS.md](docs/FINDINGS.md) knows about this game,
+  among it where the cameras keep their shape (`patches/race-cameras.patch`).
 - [ps2-native-recomp](https://github.com/exoteric33/ps2-native-recomp) by exoteric33, Samir Nuri and others (MIT up to 17 December 2026,
   [licence text](patches/LICENSE)): the translator and the runtime, at commit `157e1781de61c1b338986a8f6350024838c048f1`, pinned in `tools/backend.py`. The `upstream-*.patch` files bring later MIT commits by ripsnort, exoteric33,
-  Stilgear and AsuraSerph to it; each names its commits. The other patches are shared with my other PS2 ports; `auto-compiling.patch` is from TOCA Race Driver 3 (61414bf) by way of WRC II Extreme.
+  Stilgear and AsuraSerph to it; each names its commits. The other patches are shared with my other PS2 ports; `auto-compiling.patch` is from TOCA Race Driver 3 (61414bf) by way of WRC II Extreme,
+  `f1-display-settings.patch` from Battle Gear 3, `game-format-wrc2.patch` and `wide-while-driving.patch` from WRC II Extreme (eb6e962), all unchanged.
 - [gt4-staticrecomp](https://github.com/AlexWooz/gt4-staticrecomp) by João Alano and the GT4Recomp contributors, commit `fa4ce44e6083b317110bb82a3e63d9c3d023953c`,
   MIT: its scanner found most of the places in `tools/entries.txt`. None of its code is in this repository; `tools/scan_entries.py` is mine and calls it from a copy beside it.
 - [SDL_GameControllerDB](https://github.com/mdqinc/SDL_GameControllerDB) at commit `70f82c2cf9390c3f0add552eb36b60d360c4f91d`, unchanged: the button

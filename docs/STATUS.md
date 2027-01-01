@@ -71,7 +71,18 @@ European disc, Linux, software drawing, no window, test driver with the left sti
   - For the Windows job: `tests/windows_launcher.py` tries the way back with made-up tools, `tests/windows_first_setup.py` with the real ones, and `tools/check_interrupted.py` now also closes the setup in the middle of the clean-up, on every system.
 - **Auto waits while vector programs are compiled** (1 January, `auto-compiling`, the form for all my ports; from my port of TOCA Race Driver 3, 61414bf, by way of WRC II Extreme). While programs are compiled the game is slow whatever the graphics
   card does. Auto took that for a slow card, went from 2x to 1x and stayed there. Now such pictures do not count. The limit, 200 slow calls a picture, was measured in TOCA Race Driver 3. Test: `ps2autoscaletest` in the package check. Not tried in this game.
-- **The picture choice of WRC II Extreme (4:3, 16:9 stretched, wide race camera) does not fit this game** (1 January): the camera gets its shape in another way. What is known is in [FIND-AGAIN.md](FIND-AGAIN.md), "The camera's shape".
+- **Display settings in F1, and one choice for the picture format** (1 January): 4:3, 16:9 stretched or the wide race camera, in F1, in the start window and in RecompLauncher, with the words and options of WRC II Extreme (`--original-aspect`,
+  `--widescreen`, `--wide-camera`). The page comes from Battle Gear 3 (`f1-display-settings.patch`), unchanged. 4:3 is the default. "Widescreen" in the game's own options works as well, and the window follows it; until now that picture was
+  squeezed into 4:3.
+  - The cameras needed a form of their own, `race-cameras.patch`: see [FIND-AGAIN.md](FIND-AGAIN.md), "The camera's shape".
+  - Looked at in the running game, drawn by the processor: Sweden and Monte Carlo at 16:9 and 21:9, Sweden, Spain in rain and Sweden at night at 32:9, all views of the car, the replay, the pause, the results and a race of two players at 21:9. More road and
+    scenery at the sides, no holes at the edges in these pictures, and clock, map, arrows, speed and gear keep their shape.
+  - "Widescreen" switched on in the pause menu: the window goes to 1.778 to 1; with the wide camera the race keeps the shape of the window.
+  - On the graphics card at 1x with the wide camera at 21:9 it is the same picture as from the processor: of nine compared, at most 0.006 % of the pixels differ clearly. At 2x one moment was looked at.
+  - Behind the pause menu stands the last picture of the race. With the wide camera it is shown at 4:3 there, so the blurred road looks narrower than before.
+  - Not tried: the page in the running game with real keys, a real screen, the other rallies, Windows and macOS, the American disc.
+- **The setup with its clean-up from the real disc** (1 January, Linux, the package of this version): done without a fault, 224 vector programs, 266 MB at most, 55 MB afterwards, and the game then ran from its first picture.
+  The time says nothing, because compiled files were at hand from before.
 - **Esc no longer changes the view** (1 January, `esc-pauses-only`, the same file as in my port of WRC II Extreme, where a player reported it). Esc pressed Start and Triangle together, and Triangle is the view button. Tried from a saved state
   while driving in Sweden, drawn by the processor: both together pause, and after "continue race" the driver sits in the cockpit; with Start alone the view behind the car stays. Now Esc is Start alone. In the menus Triangle (C, Backspace) goes back;
   Start goes on to the next page there and does not close the pause menu. An existing `keys.ini` is corrected once where the line of Triangle still holds exactly the old keys; keys a player has chosen stay. Checked: the part of `ps2padtest` about

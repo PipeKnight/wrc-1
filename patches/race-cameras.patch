@@ -1,0 +1,285 @@
+The wide race camera and the window's shape for the first WRC
+
+This game does not keep one shape for everything, as the later ones do. Each of its cameras has width / height of its own, and its main object holds the
+option "widescreen", the shape chosen with it and, during a stage, the list of cameras. Now the window follows that option, and with the wide camera on
+the cameras of a race get the window's shape once a field. In menus there is no such list. Cameras with a shape of their own are left alone, and so is
+a shape that is not ours or the game's.
+
+The list tells what a camera is for: 0 is the race, 2 the map, 3 the speed and the gear. The last two are displays and get 4/3 with the wide camera,
+and everything flat that stands on the picture is then moved together towards the middle, so that all of it keeps its shape. This game draws its
+displays in another way than WRC II Extreme: with fog, flat and at one depth, the map in a small window of its own. The rule for it is
+may_be_flat_display() and flat_display(), and it counts only where this game's code was found.
+
+The place of the main object is found by the code that uses it, so no address is needed.
+
+Found with the help of the notes of WRC-Recomp (MIT) by ADHD-TISM: a camera's shape at +0x3d4, the option at +0x28 behind the word 0x01000098.
+
+By PipeKnight, on top of wide-while-driving.patch. Test without the game: ps2formattest. No game code is in this patch.
+
+diff --git a/runtime/include/ps2/wide.hpp b/runtime/include/ps2/wide.hpp
+index 237412d..02edea4 100644
+--- a/runtime/include/ps2/wide.hpp
++++ b/runtime/include/ps2/wide.hpp
+@@ -203,6 +203,83 @@ struct Format {
+     }
+ };
+ 
++inline std::atomic<bool> flat_displays{false};  // the displays are drawn as in the first WRC, see may_be_flat_display()
++
++// The first WRC keeps width / height in each of its cameras instead, and its main object holds the option, the shape chosen with it and, during a
++// stage, the list of cameras. The code that hands the shape on names the place of both (it is known by its instructions, as above). A camera works
++// out the rest when its mark is taken away, as the game's own routine does. The two lowest bits of a shape say that it is ours; the game's 4/3 and
++// 16/9 have others there. Cameras with a shape of their own are left alone.
++struct Views {
++    static constexpr unsigned header = 0x01000098u, narrow = 0x3faaaaabu, wide = 0x3fe38e39u, widest = 0x40638e39u;  // 4/3, 16/9, 32/9
++    static constexpr unsigned first = 0x100000, step = 0x40000, passes = 8, most = 8;
++    static constexpr unsigned option = 0x28, list = 0xc48, count = 0xc60, each = 92, kind = 56, camera = 64;  // in the main object and in an entry of the list
++    static constexpr unsigned of_shape = 0x3d4, scale_x = 0x354, scale_y = 0x358, done = 0x33d;  // in a camera
++    unsigned global = 0, pointer = 0, shape = 0, cursor = first, pass = 0;
++
++    static bool ours(unsigned v) { return (v & 3u) == 2u && v > narrow && v <= (widest | 3u); }
++    void search(const unsigned char *ram, unsigned size) {
++        const unsigned limit = size < 0x900000u ? size - 64 : 0x900000u;
++        if (pointer || pass >= passes || limit <= first) return;
++        const unsigned stop = cursor + step < limit ? cursor + step : limit;
++        for (unsigned i = cursor; i < stop && !pointer; i += 4) {
++            const auto at = [p = ram + i](int k) { return Camera::word(p, k); };
++            if (!global && at(0) == 0x0080e02du && at(1) == 0x2403003cu && i >= first + 64) {  // daddu gp, a0, zero; li v1, 60
++                unsigned high = 0, low = 0;
++                for (int k = -16; k < 0; ++k) {
++                    if ((at(k) >> 16) == 0x3c04u) high = at(k);
++                    if ((at(k) >> 16) == 0x2484u) low = at(k);
++                }
++                if (high && low) global = (high << 16) + Format::signed_low(low);
++            }
++            // 4/3 to v0 and f0; lw a0, object(gp); jal; swc1 f0, shape(a0)
++            if (!global || at(0) != 0x3c023faau || at(1) != 0x3442aaabu || at(2) != 0x44820000u || (at(3) >> 16) != 0x8f84u || (at(4) >> 26) != 3u || (at(5) >> 16) != 0xe480u) continue;
++            const unsigned object = global + Format::signed_low(at(3));
++            if (object >= first && object <= size - 4 && !(object & 3u)) pointer = object, shape = at(5) & 0xffffu;
++        }
++        cursor = stop;
++        if (cursor == limit) { cursor = first; ++pass; }
++    }
++    // False: not this game. `much`: more is drawn than in a menu or a loading screen.
++    bool update(unsigned char *ram, unsigned size, bool much) {
++        search(ram, size);
++        if (!pointer) return false;
++        flat_displays.store(true, std::memory_order_relaxed);
++        const auto inside = [size](unsigned a, unsigned bytes) { return a >= first && a < size && size - a >= bytes && !(a & 3u); };
++        const auto word = [ram](unsigned a) { return Camera::word(ram + a, 0); };
++        const unsigned object = word(pointer);
++        bool on = false;
++        const float ratio = target.load(std::memory_order_relaxed);
++        if (inside(object, 0x1000) && word(object) == header) {
++            game_wide.store(word(object + option) == 1u, std::memory_order_relaxed);
++            const unsigned views = word(object + list), number = word(object + count), chosen = word(object + shape);
++            if (number && number <= most && inside(views, number * each) && (chosen == narrow || chosen == wide)) {
++                on = much && enabled() && ratio > original * 1.005f;
++                for (unsigned n = 0; n < number; ++n) {
++                    const unsigned at = word(views + n * each + camera);
++                    if (!inside(at, 0x400)) continue;
++                    // 0: the race. 2 and 3: the map, and the speed and the gear. Those are displays: they are made for 4:3, and instruments() moves them together
++                    const unsigned use = ram[views + n * each + kind], now = word(at + of_shape);
++                    const bool display = use == 2u || use == 3u;
++                    if ((use != 0u && !display) || (now != chosen && !ours(now) && !(display && now == narrow))) continue;
++                    unsigned next = chosen;
++                    if (on && display) next = narrow;
++                    else if (on) std::memcpy(&next, &ratio, 4), next = (next & ~3u) | 2u;
++                    if (next == now) continue;
++                    float value, height;
++                    std::memcpy(&value, &next, 4);
++                    std::memcpy(&height, ram + at + scale_y, 4);
++                    const float width = height / value;
++                    std::memcpy(ram + at + of_shape, &next, 4);
++                    std::memcpy(ram + at + scale_x, &width, 4);
++                    ram[at + done] = 0;
++                }
++            }
++        }
++        active.store(on ? ratio : original, std::memory_order_relaxed);
++        return true;
++    }
++};
++
+ inline const Format *follow_format(const unsigned char *ram, unsigned size) {
+     static const bool on = [] {
+         const char *value = std::getenv("PS2_GAME_FORMAT");
+@@ -225,24 +302,57 @@ inline void tick(unsigned char *ram, unsigned size, std::uint64_t drawn) {
+         if (on() != was) std::fprintf(stderr, was ? "[wide] the picture has the game's own shape again\n" : "[wide] the race fills the window, %.3f to 1\n", aspect(false));
+         return;
+     }
++    static Views views;
++    const bool was = on(), was_wide = game_wide;
++    if (format && views.update(ram, size, much)) {
++        if (game_wide != was_wide) std::fprintf(stderr, "[wide] the game's own widescreen is %s: the picture is %.3f to 1\n", was_wide ? "off" : "on", aspect(false));
++        if (on() != was) std::fprintf(stderr, was ? "[wide] the picture has the game's own shape again\n" : "[wide] the race fills the window, %.3f to 1\n", aspect(false));
++        return;
++    }
+     if (!enabled()) return;
+     static Camera camera;
+     camera.update(ram, size);
+ }
+ 
++// The displays of the first WRC: with fog, flat and at one depth; without a texture they ignore the depth. Or they are in the small window of the
++// map, its ground included. Nothing of the scene is drawn like that: its textures have perspective, and the sky has no fog.
++constexpr std::uint64_t whole_screen = 511ull << 16 | 511ull << 48;
++inline bool small_window(std::uint64_t scissor) { return (scissor & 2047u) != 0u || (scissor >> 16 & 2047u) < 511u; }
++inline bool may_be_flat_display(unsigned attr, std::uint64_t test, std::uint64_t frame) {
++    if (((frame >> 16) & 63u) != 8u) return false;
++    const bool always = ((test >> 17) & 3u) == 1u;
++    if (attr & 16u) return (attr & (32u | 64u | 256u)) == (32u | 64u);  // fog, blending and a texture by S, T and Q
++    return always && ((attr & 32u) || (attr & 7u) == 6u);
++}
++template<class Vertex>
++inline bool flat_display(const Vertex *in, int count, unsigned attr, int left, std::uint64_t scissor) {
++    int low = static_cast<int>(in[0].x), high = low;
++    for (int i = 0; i < count; ++i) {
++        const int x = static_cast<int>(in[i].x);
++        low = x < low ? x : low, high = x > high ? x : high;
++        if ((attr & 16u) && (in[i].q != 1.0f || in[i].z != in[0].z)) return false;
++    }
++    if (small_window(scissor)) return true;
++    return (attr & 32u) && !(low <= left && high >= left + 511 * 16);  // a bar over the whole width stays
++}
++
+ // Whether shapes drawn with these registers can be instruments at all; instruments() below then looks at the corners.
+ inline bool may_be_instruments(unsigned attr, std::uint64_t test, std::uint64_t frame) {
++    if (flat_displays.load(std::memory_order_relaxed)) return may_be_flat_display(attr, test, frame);
+     if (((frame >> 16) & 63u) != 8u || ((test >> 17) & 3u) != 1u || !(attr & (64u | 128u))) return false;
+     return !(attr & 16u) || (attr & 256u);
+ }
+ 
+ template<class Vertex>
+ inline bool instruments(Vertex *out, const Vertex *in, int count, unsigned attr,
+-                        std::uint64_t xyoffset, std::uint64_t test, std::uint64_t frame, std::uint64_t tex0) {
++                        std::uint64_t xyoffset, std::uint64_t test, std::uint64_t frame, std::uint64_t tex0, std::uint64_t scissor = whole_screen) {
+     // The depth says nothing here: a sprite can have a leftover one in its first corner. Fans are the flares around the sun, which belong to the scene.
+-    if (!may_be_instruments(attr, test, frame) || (attr & 7u) == 5u) return false;
++    const bool flat = flat_displays.load(std::memory_order_relaxed);
++    if (!may_be_instruments(attr, test, frame) || (!flat && (attr & 7u) == 5u)) return false;
+     const int left = static_cast<int>(xyoffset & 65535u), center = left + 256 * 16;
+-    if (count == 2) {  // a shade over the whole height or width stays over all of it
++    if (flat) {
++        if (!flat_display(in, count, attr, left, scissor)) return false;
++    } else if (count == 2) {  // a shade over the whole height or width stays over all of it
+         const int x0 = static_cast<int>(in[0].x), x1 = static_cast<int>(in[1].x);
+         if (static_cast<int>(in[1].y) - static_cast<int>(in[0].y) > 400 * 16) return false;
+         if ((x0 < x1 ? x0 : x1) <= left && (x0 < x1 ? x1 : x0) >= left + 511 * 16) return false;
+diff --git a/runtime/src/gs/gs.cpp b/runtime/src/gs/gs.cpp
+index 549e518..2fc69b1 100644
+--- a/runtime/src/gs/gs.cpp
++++ b/runtime/src/gs/gs.cpp
+@@ -874,7 +874,7 @@ static bool test_draws_now() {
+              if (wide::on()) {
+                  const auto attr = static_cast<unsigned>(s.prmodecont & 1u ? s.prim : (s.prim & 7u) | (s.prmode & ~7ull));
+                  auto &ctx = s.ctx[(attr >> 9) & 1u];
+-                 if (wide::instruments(adjusted, s.queue, needed, attr, ctx.xyoffset, ctx.test, ctx.frame, ctx.tex0)) {
++                 if (wide::instruments(adjusted, s.queue, needed, attr, ctx.xyoffset, ctx.test, ctx.frame, ctx.tex0, ctx.scissor)) {
+                      vertices = adjusted;
+                      const unsigned left = ctx.scissor & 2047u;
+                      const unsigned right = (ctx.scissor >> 16) & 2047u;
+diff --git a/tests/game_format.cpp b/tests/game_format.cpp
+index 1d738be..1175307 100644
+--- a/tests/game_format.cpp
++++ b/tests/game_format.cpp
+@@ -146,6 +146,66 @@ int main() {
+         check(aspect(false) == 21.f / 9.f, "a race with the wide camera goes first");
+         active = original, stretched = false;
+     }
++    {   // the first WRC: a shape in every camera
++        Memory m; Views v;
++        m.put(0x100044, {0x24843770, 0x24a50000, 0x24c60000, 0x24e7d200, 0x250800b0, 0x0080e02d, 0x2403003c});
++        m.put(0x100030, {0x3c040024});
++        m.put(0x1e7000, {0x3c023faa, 0x3442aaab, 0x44820000, 0x8f848294, 0x0c04853c, 0xe4600c68});  // stores to another register: no match
++        m.put(0x1e7948, {0x3c023faa, 0x3442aaab, 0x44820000, 0x8f848294, 0x0c04853c, 0xe4800c68});
++        const unsigned object = 0xba1910, list = 0xc4f640, cameras[4] = {0xc4f760, 0xc50260, 0xc50d60, 0xc51860}, narrow43 = 0x3faaaaab, wide169 = 0x3fe38e39;
++        const auto get = [&m](unsigned a) { return Camera::word(&m.ram[a], 0); };
++        const auto real = [&m](unsigned a) { float f; std::memcpy(&f, &m.ram[a], 4); return f; };
++        const auto near = [](float a, float b) { return a > b * 0.9999f && a < b * 1.0001f; };
++        const auto step = [&](bool much) { return v.update(m.ram.data(), static_cast<unsigned>(m.ram.size()), much); };
++        target = 21.f / 9.f, active = original, wanted = true, game_wide = false;
++        for (int i = 0; i < 20; ++i) step(true);
++        check(v.pointer == 0x23ba04 && v.shape == 0xc68 && !on() && aspect(false) == original, "the object is found by its code, and nothing happens before the game has made it");
++        m.put(0x23ba04, object); m.put(object, 0x01000098u); m.put(object + 0xc68, narrow43);
++        check(step(true) && !on(), "a menu has no cameras");
++        m.put(object + 0xc48, list); m.put(object + 0xc60, 4u);
++        const float height = 813.5142f;
++        for (int i = 0; i < 4; ++i) {
++            m.ram[list + 92 * i + 56] = i == 3 ? 3 : 0;  // the last one: the speed and the gear
++            m.put(list + 92 * i + 64, cameras[i]); m.put(cameras[i] + 0x3d4, i == 2 ? 0x3f800000u : narrow43);
++            std::memcpy(&m.ram[cameras[i] + 0x358], &height, 4); m.ram[cameras[i] + 0x33d] = 1;
++        }
++        step(false);
++        check(get(cameras[0] + 0x3d4) == narrow43 && !on(), "a loading screen keeps the game's shape");
++        step(true);
++        check(on() && aspect(false) == 21.f / 9.f && near(real(cameras[0] + 0x3d4), 21.f / 9.f) && near(real(cameras[1] + 0x354), height * 9.f / 21.f) && !m.ram[cameras[1] + 0x33d], "a race has the window's shape in its cameras");
++        check(get(cameras[3] + 0x3d4) == narrow43 && m.ram[cameras[3] + 0x33d] == 1, "the camera of a display stays at 4:3");
++        check(get(cameras[2] + 0x3d4) == 0x3f800000 && m.ram[cameras[2] + 0x33d] == 1, "a camera with a shape of its own keeps it");
++        m.ram[cameras[0] + 0x33d] = 1;
++        step(true);
++        check(m.ram[cameras[0] + 0x33d] == 1, "nothing is written twice");
++        m.put(cameras[0] + 0x3d4, narrow43);
++        step(true);
++        check(near(real(cameras[0] + 0x3d4), 21.f / 9.f), "the game sets a camera anew: wide again");
++        target = 32.f / 9.f;
++        step(true);
++        check(near(real(cameras[0] + 0x3d4), 32.f / 9.f) && Views::ours(get(cameras[0] + 0x3d4)), "it follows the window to the widest shape");
++        m.put(object + 0x28, 1u); m.put(object + 0xc68, wide169); m.put(cameras[3] + 0x3d4, wide169);
++        step(true);
++        check(get(cameras[3] + 0x3d4) == narrow43, "the display's camera at 4:3 then, too");
++        check(game_wide && on() && aspect(false) == 32.f / 9.f, "16:9 chosen in the game during a race: still the window's shape");
++        wanted = false;
++        step(true);
++        check(get(cameras[0] + 0x3d4) == wide169 && near(real(cameras[0] + 0x354), height * 9.f / 16.f) && !on() && aspect(false) == 16.f / 9.f, "switched off: the game's own 16:9, and the window follows it");
++        check(get(cameras[3] + 0x3d4) == wide169, "also in the camera of a display");
++        m.put(object + 0x28, 0u); m.put(object + 0xc68, narrow43); m.put(cameras[0] + 0x3d4, narrow43);
++        step(true);
++        check(!game_wide && aspect(false) == original, "4:3 in the game: 4:3");
++        wanted = true;
++        step(true);
++        m.put(object, 0u);
++        check(step(true) && !on(), "something else in that place is left alone");
++        target = active = original, wanted = false, game_wide = false;
++        Memory other; Views none;
++        for (int i = 0; i < 300; ++i) none.update(other.ram.data(), static_cast<unsigned>(other.ram.size()), true);
++        check(flat_displays, "and its displays are known");
++        flat_displays = false;
++        check(!none.pointer && none.pass == Views::passes && !flat_displays, "in another game the search ends");
++    }
+     {   // much is drawn: a race, not a loading screen
+         Scene s;
+         std::uint64_t total = 5000000;
+@@ -161,7 +221,7 @@ int main() {
+         check(last < field - 10, "and not long after it");
+     }
+     {   // the instruments keep their shape, the scene does not
+-        struct V { std::uint32_t x, y, z; };
++        struct V { std::uint32_t x, y, z; float q = 1.0f; };
+         const std::uint64_t ofs = 1792 * 16, always = 1u << 17, frame = 8u << 16;
+         const auto at = [&](int x) { return static_cast<std::uint32_t>(1792 * 16 + x * 16); };
+         V in[3] = {{at(400), at(50), 0x635d4a80}, {at(500), at(70), 0}, {at(450), at(60), 0}}, out[3];
+@@ -175,6 +235,24 @@ int main() {
+         active = original;
+         in[0].x = at(400);
+         check(!instruments(out, in, 2, 6 | 64, ofs, always, frame, 0), "nothing in a menu");
++        // the first WRC
++        active = 8.f / 3.f, flat_displays = true;
++        const unsigned fog = 32, blend = 64, tex = 16, uv = 256;
++        const std::uint64_t tested = 2u << 17, map = 6ull | 124ull << 16 | 48ull << 32 | 166ull << 48;
++        V fan[3] = {{at(400), at(50), 9}, {at(500), at(70), 9}, {at(450), at(60), 9}};
++        check(instruments(out, fan, 3, 5 | fog | blend | uv, ofs, always, frame, 0) && out[0].x == at(328), "a bar without a texture");
++        check(instruments(out, fan, 3, 4 | fog | uv, ofs, always, frame, 0), "a number without blending");
++        check(instruments(out, fan, 3, 5 | fog | blend | tex, ofs, tested, frame, 0), "letters, also with a depth test");
++        fan[1].q = 0.5f;
++        check(!instruments(out, fan, 3, 5 | fog | blend | tex, ofs, tested, frame, 0), "not a texture in perspective");
++        fan[1].q = 1.0f, fan[1].z = 8;
++        check(!instruments(out, fan, 3, 5 | fog | blend | tex, ofs, tested, frame, 0), "nor one at several depths");
++        check(!instruments(out, fan, 3, 5 | 8 | uv, ofs, always, frame, 0) && !instruments(out, fan, 3, 4 | fog | uv, ofs, tested, frame, 0), "nor the sky or a car's plain parts");
++        V ground[2] = {{at(6), at(47), 0}, {at(70), at(559), 5}};
++        check(instruments(out, ground, 2, 6, ofs, always, frame, 0, map) && !instruments(out, ground, 2, 6, ofs, always, frame, 0), "the ground of the map, not a screen that is cleared");
++        V wide_bar[3] = {{at(0), at(50), 9}, {at(512), at(50), 9}, {at(512), at(70), 9}};
++        check(!instruments(out, wide_bar, 3, 5 | fog | blend | uv, ofs, always, frame, 0), "a bar over the whole width stays");
++        active = original, flat_displays = false;
+     }
+     std::printf("format test: %d checks, %d failed\n", checks, failed);
+     return failed != 0;

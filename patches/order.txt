@@ -163,3 +163,7 @@ key-pedals.patch
 disc-beside.patch
 esc-pauses-only.patch
 auto-compiling.patch
+f1-display-settings.patch
+game-format-wrc2.patch
+wide-while-driving.patch
+race-cameras.patch

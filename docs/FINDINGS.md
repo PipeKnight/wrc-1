@@ -24,7 +24,7 @@ again for the European disc in either case. After reading it I found no reason f
 | Sum of the voices passes full scale at the start of a stage | `NOTES.md`, `spu2.c` | finding: my runtime already multiplies in 64 bits (`sound-headroom`); to be heard once |
 | A movie's sound ring needs an interrupt for each half; a voice clip larger than the free IOP memory must be refused, not fatal; a missing folder on the card answers -4 | `NOTES.md` | finding: things to check when the menus run |
 | Row of the depth buffer read back for the sun's flare | `rowcache.c`, `main.c` | finding, used: the hint led to the read (at 160B10 in SCES_501.39); `late-sun.patch` keeps the game's own answer instead of one from a neighbouring row |
-| 16:9 is the game's own option; the camera takes 4/3 or 16/9 | `docs/widescreen-plan.md`, `main.c` | finding: a third form for `game-format.patch`, searched by code, not by address |
+| 16:9 is the game's own option; the camera takes 4/3 or 16/9 | `docs/widescreen-plan.md`, `main.c` | finding: used for `patches/race-cameras.patch`, searched by code, not by address |
 | Eighteen program images of the second vector unit, their start addresses | `vu_recipe.json` | finding: a list to compare with, American edition only |
 
 ## The changes up to d5f953a
@@ -73,5 +73,5 @@ WRC-Recomp found something else in the first game: a table of parallel lines and
 | `video.c`, films decoded without the video chip and joined to 448 lines | Hooks one address of the American program. The joining is a good idea for later; its tables follow the MPEG-2 standard, but the decoder is not needed here |
 | Hooks for the camera, the sun and the fatal error (`main.c`) | Fixed addresses. The ideas are listed above |
 | Vulkan and OpenGL drawing, FSR 1, FXAA, texture packs, menu | My renderer and menu exist. FSR (MIT, AMD) and the Vulkan headers (MIT) therefore do not come in either |
-| HUD at the edges of wide pictures (`gs_gl.c`, `hud_anchor`) | Bound to its renderer. The rule for telling the HUD's pieces apart is worth reading again when 4:3 and 16:9 are done |
+| HUD at the edges of wide pictures (`gs_gl.c`, `hud_anchor`) | Bound to its renderer. Read again for the wide camera; the rule here is an own one, from the registers this game sets for its displays |
 | Launcher program, texts, icon | Mine exist |
