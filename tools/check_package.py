@@ -98,10 +98,14 @@ def main():
         plain = {k: v for k, v in os.environ.items() if k != "DISPLAY" and not k.startswith("PS2_")}
         # Does the sun test get the right answer when it comes late? Once drawn by the processor, once by whatever graphics device there is.
         for kind, drawn, late in (("processor", {"PS2_GS": "soft"}, ""), ("processor", {"PS2_GS": "soft"}, "test"), ("card", {"PS2_GPU_SOFTWARE_ADAPTER": "1"}, ""), ("card", {"PS2_GPU_SOFTWARE_ADAPTER": "1"}, "test")):
-            tried = subprocess.run([work / ("build/ps2latesuntest" + desktop.EXE), "wrc1"], cwd=work, timeout=300, stdin=subprocess.DEVNULL, capture_output=True, text=True, errors="replace",
-                                   env=plain | drawn | {"PS2_LATE_DEPTH": late})
+            try:
+                tried = subprocess.run([work / ("build/ps2latesuntest" + desktop.EXE), "wrc1", "10" if kind == "card" else "100"], cwd=work, timeout=300, stdin=subprocess.DEVNULL, capture_output=True, text=True,
+                                       errors="replace", env=plain | drawn | {"PS2_LATE_DEPTH": late})
+            except subprocess.TimeoutExpired as error:  # slow, or stuck? The test says how far it came
+                said = b"".join(part if isinstance(part, bytes) else (part or "").encode() for part in (error.stdout, error.stderr)).decode(errors="replace")
+                raise SystemExit(f"Late answer, {kind}: not done after 300 s\n" + "\n".join(said.splitlines()[-40:]))
             lines = (tried.stdout + tried.stderr).splitlines()
-            print(f"Package: late answer, {kind}: exit {tried.returncode}", *(line for line in lines if line.startswith("wrc") or "adapter" in line), sep="\n  ")
+            print(f"Package: late answer, {kind}: exit {tried.returncode}", *(line for line in lines if line.startswith(("wrc", "picture")) or "adapter" in line), sep="\n  ")
             if tried.returncode:
                 raise SystemExit("\n".join(lines[-40:]))
         for layout in ("classic", "racing-triggers", "wheel"):
