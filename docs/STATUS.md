@@ -1,5 +1,32 @@
 # WRC: World Rally Championship — status
 
+## 2027-01-02 · All rallies with the wide camera, the same drives before and after, and the speed on a quiet machine
+
+European disc, Linux, the finished setups of the version before (226f8d6) and of this one (4e1147c).
+
+- **Nothing changes with the camera off.** The same recorded drives in both versions, drawn by the processor: Sweden, the sun in Monte Carlo, Spain in rain, Sweden at night (10 to 23 seconds each) and the way through the menus into a stage. The same cycles, sound
+  and memory, and every one of the 584 pictures compared. In the menus one word of memory differs: the console's clock, a second later. Monte Carlo ran without a window: cycles, sound and memory are the same, but single pictures were
+  caught half copied there, also in the old version against itself; so its pictures say nothing.
+- **The wide camera in all 14 rallies.** Eleven more, one stage each, about 30 seconds of driving, the test driver, 32:9, a picture every 0.4 seconds: no holes at the edges, and the displays keep their shape. Very dark places at the edge were looked for by
+  program and looked at: rock, bushes and the inside of the car. Drawn by the processor.
+- **Replay** at 21:9 after the whole of Sweden SS1, driven with the wide camera: the result is the same, 2:43.62, 15th; the replay's cameras, its bar and the plate with the names are right.
+- **Two players** at 21:9: Monaco and Kenya as stages, the super specials of Australia and Cardiff, 15 to 40 seconds each, two virtual controllers that only hold or tap the throttle. Both halves are wide and the displays keep their shape. The sky has streaks there, in 4:3 as well.
+- **Speed on a quiet machine.** Until now every measurement ran beside other work that took about half of the speed. The work is the same as then (139 and 142 million instructions a picture in Monte Carlo). Player's build, graphics card, 1x, two slow cores (efficiency cores of a Core i5-13500), no limit,
+  500 pictures (Sweden with the sun 295), three rounds, median:
+
+  | | pictures a second | the slowest 1 % | with the wide camera at 21:9 |
+  | --- | --- | --- | --- |
+  | Monte Carlo SS1 | 119.5 | 69.9 | 111.2 |
+  | Sweden SS1 | 126.1 | 67.3 | 115.5 |
+  | Spain SS4, rain | 135.1 | 78.0 | 126.3 |
+  | Sweden SS5, night | 135.1 | 77.5 | 125.9 |
+  | Monte Carlo, sun may be in view | 95.2 | 64.0 | 89.3 |
+  | Sweden, sun may be in view | 101.3 | 68.5 | 98.8 |
+
+  The game needs 50. In at least two of the three rounds of each line no picture took longer than 20 ms. So the goal is reached here, also with the sun. The version before is as fast. The wide camera costs 2 to 8 %. Not measured: a real screen, an old processor or a weak
+  graphics card, Windows.
+- **The start window on Windows** measured its texts in another way than it draws them, so GitHub's check of 4e1147c said that they do not fit. `packaging/StartWindow.cs` is now the repaired one from WRC II Extreme (b0f97b3).
+
 ## 2026-12-29 · Snow, gravel, saving, and where the loud sound comes from
 
 European disc, Linux, software drawing, no window, test driver with the left stick.
