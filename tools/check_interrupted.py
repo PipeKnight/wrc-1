@@ -86,6 +86,7 @@ def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("program", type=Path)
     p.add_argument("--disc", type=Path)
+    p.add_argument("--python", help="PROGRAM is the package's tools/desktop.py, to be run by this Python, such as Apple's")
     p.add_argument("--downloads", type=Path, help="files to put into the setup's download folder first")
     p.add_argument("--skip", type=int, default=0, help="leave out this many of the first steps")
     a = p.parse_args()
@@ -99,7 +100,7 @@ def main():
         for file in a.downloads.glob("*.zip") if a.downloads else ():
             (data / "cache/setup/downloads").mkdir(parents=True, exist_ok=True)
             (data / "cache/setup/downloads" / file.name).write_bytes(file.read_bytes())
-        command = [str(a.program.resolve()), "--disc", str(image), "--data-dir", str(data)]
+        command = [*([a.python, "-I", "-B"] if a.python else []), str(a.program.resolve()), "--disc", str(image), "--data-dir", str(data)]
         for where, wait in STEPS[a.skip:]:
             for fresh in (False, True):
                 code, hit, lines, wrong = start([*command, "--prepare"], where, wait)
@@ -164,7 +165,7 @@ def main():
             faults.append(f"left on the disk: {rest or 'more than one build'}")
     if faults:
         raise SystemExit("FAILED\n" + "\n".join(faults))
-    print("Closed at every step, and every later start went on")
+    print("Closed at every step, and every later start went on" if a.skip < len(STEPS) else "Set up and started")
 
 
 if __name__ == "__main__":

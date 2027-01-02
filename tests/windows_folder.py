@@ -461,6 +461,21 @@ def refusing(temp, other, report, disc, note, usual, built):
     alone = other / "Alone"
     alone.mkdir()
     shutil.copy(built, alone / "Game.exe")
+    theirs = other / "Another game"  # of the same kind, set up but not played yet: only its text says whose it is
+    (theirs / "cache/setup").mkdir(parents=True)
+    (theirs / "About this folder.txt").write_text("WRC II Extreme Recomp\n\nEverything of the game is in this folder")
+    run = Program(alone / "Game.exe", report)
+    run.choose_disc(disc)
+    field, buttons, said = run.folder()
+    for inside in (theirs, theirs / "deeper/still"):
+        run.write(field, inside)
+        check("the folder of another game is refused, and so is one inside it", not enabled(buttons["Use this folder"]) and "the files of another game: " + str(theirs) in said(), said())
+    run.press(buttons["Cancel"])
+    run.process.wait(60)
+    player(usual)
+    got = Program(alone / "Game.exe", report, "--move", theirs).end()
+    check("nothing is moved there either", got[0] and "another game" in got[-1] and (usual / CARD).exists() and len(os.listdir(theirs)) == 2, (got[0], got[-1]))
+    shutil.rmtree(usual)
     compiled(temp, alone / "Huge.exe", ("2560L << 20", "2560L << 40"))
     run = Program(alone / "Huge.exe", report)
     run.choose_disc(disc)

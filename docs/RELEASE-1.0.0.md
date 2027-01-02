@@ -10,7 +10,7 @@ You need an image of your own disc as an `.iso` file: the European disc `SCES-50
 - **Linux x64:** run the [AppImage](https://github.com/PipeKnight/wrc-1/releases/download/v1.0.0/WRC1-Linux-x64.AppImage), or extract the tarball and run `WRC1/AppRun`.
 - **Apple Silicon, macOS 15+:** open the DMG and copy WRC1 to Applications. The app is signed ad hoc, without Apple's notarization.
 
-Windows downloads its build tools on first use, about 320 MB, and so does Linux if the system lacks them; Linux needs Python 3.10+ and curl. macOS needs [build tools](https://github.com/PipeKnight/wrc-1/blob/v1.0.0/README.md#download-and-play). The first start builds the game on your computer. That took 8 and 15 minutes on a busy test machine with six compile jobs; with fewer or slower cores it takes longer. Later starts go straight to the game.
+Windows downloads its build tools on first use, about 320 MB, and so does Linux if the system lacks them; Linux needs Python 3.9 or later and curl. macOS needs [build tools](https://github.com/PipeKnight/wrc-1/blob/v1.0.0/README.md#download-and-play). The first start builds the game on your computer. That took 8 and 15 minutes on a busy test machine with six compile jobs; with fewer or slower cores it takes longer. Later starts go straight to the game.
 
 ### What you get
 

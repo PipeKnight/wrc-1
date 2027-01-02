@@ -26,6 +26,7 @@ from build import EXE, ROOT
 import disc as discs
 from game import DATA, EDITIONS, LATE_SUN, NAME, TITLE
 import linux_tools
+from scratch import scratch
 import tidy
 import together
 import vectors
@@ -291,7 +292,7 @@ def starts(slot, command, compiler):
     """Whether the built game runs at all: one picture with the software renderer."""
     log = slot / "warm-start.log"
     try:
-        with tempfile.TemporaryDirectory(dir=slot, ignore_cleanup_errors=True) as temp, log.open("wb") as stream:
+        with scratch(slot) as temp, log.open("wb") as stream:
             together.run([*command, "--game-dir", temp, "--quick-dir", temp, "--no-record", "--misses", Path(temp) / "misses.txt", "--frames", "1"],
                          env=environment(slot, compiler, "software"), stdout=stream, stderr=subprocess.STDOUT, quiet=600)
     except (OSError, subprocess.SubprocessError):
@@ -320,7 +321,7 @@ def warm_card(slot, command, compiler, api="auto"):
         env["PS2_SDL_RENDERER"] = "1"  # SDL has no Metal window without a screen; the card's programs are made all the same
     log = slot / "warm-card.log"
     try:
-        with tempfile.TemporaryDirectory(dir=slot, ignore_cleanup_errors=True) as temp, log.open("wb") as stream:
+        with scratch(slot) as temp, log.open("wb") as stream:
             together.run([*command, "--game-dir", temp, "--quick-dir", temp, "--no-record", "--misses", Path(temp) / "misses.txt", "--window",
                             "--frames", "2"], env=env, stdout=stream, stderr=subprocess.STDOUT, quiet=600)
         text = log.read_text(errors="replace")

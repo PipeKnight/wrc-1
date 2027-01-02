@@ -27,7 +27,7 @@ APP_ID = f"io.github.PipeKnight.{NAME}"
 PROFILE = ROOT / "recomplauncher.json"
 PACKAGING = ROOT / "packaging"
 FOLDERS = ("cmake", "runtime", "recomp", "host", "tests")  # of the runtime
-TOOLS = ("tools/backend.py", "tools/build.py", "tools/desktop.py", "tools/disc.py", "tools/disc_report.py", "tools/entries.txt", "tools/game.py", "tools/linux_tools.py", "tools/linux-sdk.explicit", "tools/tidy.py", "tools/together.py", "tools/vectors.py",
+TOOLS = ("tools/backend.py", "tools/build.py", "tools/desktop.py", "tools/disc.py", "tools/disc_report.py", "tools/entries.txt", "tools/game.py", "tools/linux_tools.py", "tools/linux-sdk.explicit", "tools/scratch.py", "tools/tidy.py", "tools/together.py", "tools/vectors.py",
          "tools/windows-tools.txt",
          *(f"game-patches/{f.name}" for f in sorted((ROOT / "game-patches").glob("*.pnach"))),
          *(f"third_party/gamecontrollerdb/{name}" for name in ("gamecontrollerdb.txt", "LICENSE", "COMMIT")))
@@ -57,6 +57,12 @@ def portable_installer(source):
     script = script[:script.index("function Write-EnvFiles")] + script[script.index("function Show-Version"):]
     script = "\n".join(line for line in script.splitlines() if not line.strip().startswith(
         ("Write-EnvFiles", "Show-Version 'bash'", "Show-Version 'busybox'", "Say 'Next:", "Say '  bash ")))
+    # Otherwise Windows PowerShell looks through every module of the computer for the first command: 10 to 40 seconds at every start on some computers,
+    # measured in my ps2nr (f8e0c26). The start program gives it an empty list of modules, so it cannot remember what it found.
+    quiet = "$ProgressPreference = 'SilentlyContinue'\n"
+    if script.count(quiet) != 1:
+        raise RuntimeError("The runtime's tool installer begins in another way")
+    script = script.replace(quiet, quiet + "Import-Module Microsoft.PowerShell.Management, Microsoft.PowerShell.Utility\n")
     # The downloads take minutes on a slow line. Their lines move the launcher's bar, over all four tools; the setup in Python takes over behind them.
     old = """Say "@app download $done $total\""""
     new = ("$all = ($tools | ForEach-Object { $_.Size } | Measure-Object -Sum).Sum; $before = 0; "

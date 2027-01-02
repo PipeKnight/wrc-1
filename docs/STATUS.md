@@ -1,5 +1,15 @@
 # WRC: World Rally Championship — status
 
+## 2027-01-02, morning · Three repairs of the setup, from my ps2nr
+
+None of them touches the game itself.
+
+- **Windows: the folder of another game is refused**, also one inside it, when choosing and when moving (`packaging/GameFolder.cs`, ps2nr 64fc91c). Before, this game's memory card could have gone with the other game's folder.
+- **Python 3.9 is enough**, the one that Apple's command line tools bring. Before, the setup compiled the game and then ended with an error there (`tools/scratch.py`).
+  GitHub's Mac now does one whole setup with `/usr/bin/python3`, and `tests/player_python.py` looks for anything newer in the packaged scripts.
+- **Windows: no slow start on a computer with many PowerShell modules.** One added line in the packaged `portable.ps1`; ps2nr measured 40.6 s without it and 0.5 s with it.
+- Checked on my Windows computer: the folder tests (59 checks of the file itself, and all three parts with the real start program), the unit tests. Not yet: the setup on GitHub's Mac with Apple's Python.
+
 ## 2027-01-02 · Repairs from the sister games, and the texts for a first version
 
 Taken from WRC II Extreme (5e1c47c). Nothing of it has been tried with the real game yet; the full check before the release does that.
